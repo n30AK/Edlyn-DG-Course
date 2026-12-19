@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edlyn DG Course — Jalur Lolos S1: IPS &amp; IPA</title>
+<meta name="description" content="Aplikasi edukasi web-desktop berbasis Kurikulum Merdeka: e-book, bank soal UMPTN/UTBK-SNBT & UNAS 7 tahun dengan pembahasan, simulasi tryout, dan AI Companion multi-agent berbasis pengetahuan lokal dengan voice.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">E</div>
+      <div class="brand-text">
+        <div class="brand-name">Edlyn DG Course</div>
+        <div class="brand-sub">IPS & IPA → S1 Terapan</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="mainNav">
+      <div class="nav-label">Menu Utama</div>
+      <a class="nav-item active" data-view="home"><span class="nav-ico" data-icon="home"></span> Beranda</a>
+      <a class="nav-item" data-view="bank"><span class="nav-ico" data-icon="file"></span> Bank Soal</a>
+      <a class="nav-item" data-view="tryout"><span class="nav-ico" data-icon="target"></span> Tryout &amp; Simulasi</a>
+      <a class="nav-item" data-view="ebook"><span class="nav-ico" data-icon="book"></span> E-Book &amp; Literasi</a>
+      <a class="nav-item" data-view="kelas"><span class="nav-ico" data-icon="layers"></span> <span id="navKelasLabel">Kelas X–XII IPS</span></a>
+      <div class="nav-label">Belajar Cerdas</div>
+      <a class="nav-item" data-view="analytics"><span class="nav-ico" data-icon="chart"></span> Analitik &amp; SRS</a>
+      <a class="nav-item" data-view="chat"><span class="nav-ico" data-icon="message"></span> AI Companion</a>
+      <a class="nav-item" data-view="about"><span class="nav-ico" data-icon="info"></span> Tentang &amp; Lisensi</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="offline-pill"><span class="dot"></span> <span data-icon="brain" data-icon-size="14"></span> Pengetahuan Lokal Aktif</div>
+      <div class="offline-note">Materi, soal &amp; AI berjalan di perangkat Anda. Kecerdasan dapat diperbarui saat online.</div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="Menu"><span data-icon="list" data-icon-size="16"></span></button>
+      <div class="searchbox">
+        <span class="search-ico" data-icon="search" data-icon-size="15"></span>
+        <input id="globalSearch" type="text" placeholder="Cari soal, bab e-book, materi kelas… (contoh: deret angka, Freud, kelas 11)">
+      </div>
+      <div class="topbar-right">
+        <div class="pill pill-fire" title="Streak belajar"><span data-icon="flame" data-icon-size="14"></span> <b id="streakVal">0</b> hari</div>
+        <div class="pill pill-xp" title="Poin pengalaman"><span data-icon="star" data-icon-size="14"></span> <b id="xpVal">0</b> XP</div>
+        <div class="avatar" title="Siswa Jalur IPS" id="avatarTrack">IPS</div>
+      </div>
+    </header>
+
+    <div class="views" id="views">
+
+      <!-- ================= BERANDA ================= -->
+      <section class="view active" id="view-home">
+        <div class="hero">
+          <span class="hero-dot hd1"></span>
+          <span class="hero-dot hd2"></span>
+          <span class="hero-dot hd3 o"></span>
+          <span class="hero-dot hd4"></span>
+          <span class="hero-dot hd5 o"></span>
+          <div class="hero-left">
+            <div class="hero-badge" id="heroBadge">Program Lolos — Jalur S1 <b>Psikologi</b> · Selaras Kurikulum Merdeka TP 2026/2027</div>
+            <h1 class="hero-title">Belajar terarah untuk <span class="grad-text" id="heroTitleMaj">IPS → Psikologi</span>, bukan sekadar banyak latihan.</h1>
+            <p class="hero-sub">Bank soal UMPTN/UTBK-SNBT, UNAS, soal harian <b>7 tahun terakhir (2019–2025)</b> berpembahasan langkah-demi-langkah, materi <b>Kurikulum Merdeka Fase E &amp; F</b>, simulasi skor, serta <b>AI Companion multi-agent dengan voice</b> yang membaca, mendampingi, dan menyesuaikan gaya penjelasan dengan cara belajar Anda.</p>
+            <div class="hero-chooser" id="heroChooser">
+              <div class="chooser-group">
+                <span class="chooser-label">Jalur belajar</span>
+                <div class="chips" id="heroTrackChips">
+                  <button type="button" class="chip track-chip" data-track="IPS">🎓 Jalur IPS</button>
+                  <button type="button" class="chip track-chip" data-track="IPA">🔬 Jalur IPA</button>
+                </div>
+              </div>
+              <div class="chooser-group chooser-major">
+                <span class="chooser-label">Jurusan S1 tujuan</span>
+                <select id="heroMajor" class="tb-select" aria-label="Pilih jurusan S1 tujuan"></select>
+              </div>
+              <span class="chooser-hint">Semua menu — bank soal, e-book, kelas, tryout, roadmap &amp; saran AI — otomatis menyesuaikan pilihan Anda.</span>
+            </div>
+            <div class="hero-cta">
+              <button class="btn btn-primary" id="heroDiagnostik"><span data-icon="activity" data-icon-size="16"></span> Mulai Diagnostik</button>
+              <button class="btn btn-ghost" data-goto="bank"><span data-icon="file" data-icon-size="16"></span> Latihan Sekarang</button>
+            </div>
+            <div class="hero-mini-stats">
+              <div><b id="hsQuestions">0</b><span>Soal terjawab</span></div>
+              <div><b id="hsAcc">0%</b><span>Akurasi rata-rata</span></div>
+              <div><b id="hsProb">—</b><span>Prob. lolos</span></div>
+            </div>
+          </div>
+          <div class="hero-right">
+            <div class="hero-visual">
+              <img src="img/hero-students.jpg" alt="Siswa SMA belajar bersama" onerror="this.remove()">
+            </div>
+            <div class="gauge-card">
+              <div class="gauge-title" id="gaugeTitle">Probabilitas Lolos <span id="gaugeMajor">Psikologi</span></div>
+              <div class="gauge" id="heroGauge">
+                <svg viewBox="0 0 120 120" class="gauge-svg">
+                  <circle cx="60" cy="60" r="52" class="gauge-bg"/>
+                  <circle cx="60" cy="60" r="52" class="gauge-fill" id="gaugeCircle"/>
+                </svg>
+                <div class="gauge-center"><b id="gaugeVal">—</b><span>skor Edlyn</span></div>
+              </div>
+              <div class="gauge-note" id="gaugeNote">Kerjakan diagnostik + 1 tryout untuk menghitung probabilitas Anda.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-grid" id="statGrid"><!-- stat cards by JS --></div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h3>Lanjutkan Belajar</h3><button class="btn btn-sm btn-ghost" data-goto="ebook">Semua</button></div>
+            <div id="continueList" class="continue-list"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Materi Terpopuler Minggu Ini</h3></div>
+            <ol class="rank-list" id="popularList"></ol>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div><h2>Yang Membedakan Edlyn DG Course</h2><p class="section-sub">Fitur yang dirancang khusus untuk menaikkan peluang lolos — bukan aplikasi latihan biasa.</p></div>
+        </div>
+        <div class="feature-grid" id="featureGrid"></div>
+
+        <div class="panel plan-panel">
+          <div class="panel-head"><h3>Rencana Belajar 16 Minggu (otomatis)</h3><button class="btn btn-sm btn-ghost" data-goto="target">Lihat Roadmap</button></div>
+          <div id="weekStrip" class="week-strip"></div>
+        </div>
+
+        <div class="cta-banner">
+          <div>
+            <h3>Ingin penjelasan dengan suara &amp; gaya yang pas untuk Anda?</h3>
+            <p>AI Companion membacakan materi, mendampingi pengerjaan soal, dan beradaptasi dari kebiasaan belajar Anda.</p>
+          </div>
+          <button class="btn btn-light" data-goto="chat"><span data-icon="mic" data-icon-size="16"></span> Buka AI Companion</button>
+        </div>
+      </section>
+
+      <!-- ================= BANK SOAL ================= -->
+      <section class="view" id="view-bank">
+        <div class="section-head">
+          <div>
+            <h2>Bank Soal 7 Tahun Terakhir</h2>
+            <p class="section-sub">Lebih dari <b>6.800 soal</b> bergaya UMPTN/UTBK-SNBT, UNAS/UNBK, harian, <b>Kelas X–XII</b>, dan fondasi Psikologi — <b>2019–2025</b>, <b>minimal120 soal per mapel</b>, setiap butir berpembahasan lengkap. Semua filter berada dalam <b>satu menu dropdown</b>.</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-ghost" id="btnRandom"><span data-icon="zap" data-icon-size="15"></span> Latihan Acak</button>
+            <button class="btn btn-primary" id="btnWeak"><span data-icon="shield" data-icon-size="15"></span> Latihan Soal Lemah</button>
+          </div>
+        </div>
+
+        <!-- Filter: SATU tombol dropdown (panel melayang) + pencarian -->
+        <div class="bank-toolbar" id="filterBar">
+          <div class="dropdown" id="filterDrop">
+            <button class="btn btn-ghost btn-sm" id="filterToggle" type="button">
+              <span data-icon="target" data-icon-size="14"></span> Filter <span class="filter-dot" id="filterDot" hidden>•</span>
+            </button>
+            <div class="filter-pop" id="filterPop" hidden>
+              <div class="tb-field"><label>Kategori</label>
+                <select id="fExam" class="tb-select"></select></div>
+              <div class="tb-field"><label>Tingkat</label>
+                <select id="fLevel" class="tb-select"></select></div>
+              <div class="tb-field"><label>Tahun</label>
+                <select id="fYear" class="tb-select"></select></div>
+              <div class="tb-field"><label>Mapel</label>
+                <select id="fSubject" class="tb-select"></select></div>
+              <div class="pop-actions">
+                <button class="btn btn-ghost btn-sm" id="fReset">Reset</button>
+                <button class="btn btn-primary btn-sm" id="fApply">Terapkan</button>
+              </div>
+            </div>
+          </div>
+          <div class="tb-field grow"><label>Cari cepat</label>
+            <input id="fSearch" class="tb-input" type="text" placeholder="ID soal / topik / kata kunci…"></div>
+        </div>
+
+        <div class="result-count" id="bankCount">Menampilkan 0 dari 0 soal</div>
+        <div class="q-grid" id="bankGrid"></div>
+        <div class="pager" id="bankPager"></div>
+
+        <!-- Quiz runner -->
+        <div class="quiz-wrap" id="quizWrap" hidden>
+          <div class="quiz-card">
+            <div class="quiz-top">
+              <div class="quiz-meta">
+                <button class="icon-btn" id="quizSpeakQ" title="Dengarkan soal"><span data-icon="volume" data-icon-size="15"></span></button>
+                <span class="q-badge" id="quizTag">—</span><span id="quizProgress">Soal 1/10</span>
+              </div>
+              <div class="quiz-timer" id="quizTimer">⏱ 00:00</div>
+            </div>
+            <div class="quiz-progress"><div class="quiz-progress-fill" id="quizBar"></div></div>
+            <div class="quiz-body">
+              <div class="quiz-stem" id="quizStem">—</div>
+              <div class="quiz-opts" id="quizOpts"></div>
+              <div class="quiz-explain" id="quizExplain" hidden></div>
+            </div>
+            <div class="quiz-nav">
+              <button class="btn btn-ghost" id="quizSkip">Lewati</button>
+              <div class="quiz-nav-right">
+                <button class="btn btn-ghost" id="quizAsk" hidden><span data-icon="message" data-icon-size="15"></span> Tanya Edlyn</button>
+                <button class="btn btn-primary" id="quizNext">Periksa Jawaban</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hasil kuis -->
+        <div class="result-wrap" id="resultWrap" hidden>
+          <div class="result-card" id="resultCard"></div>
+        </div>
+      </section>
+
+      <!-- ================= TRYOUT ================= -->
+      <section class="view" id="view-tryout">
+        <div class="section-head">
+          <div>
+            <h2>Tryout &amp; Simulasi</h2>
+            <p class="section-sub">Lima paket besar — <b>2.500 soal per paket</b> (total12.500): Simulasi SNBT Mini, Paket UNAS IPS, Paket UNAS IPA, Fondasi Psikologi, Fondasi Sains &amp; Penalaran. Setiap sesi mengacak soal dengan timer, penilaian skala0–1000, analisis subtes, dan pembaruan <b>probabilitas lolos</b>. Paket UNAS IPS &amp; Simulasi SNBT tampil di jalur IPS; Paket UNAS IPA &amp; Fondasi Sains di jalur IPA; Fondasi Psikologi untuk keduanya.</p>
+          </div>
+        </div>
+        <div class="tryout-grid" id="tryoutGrid"></div>
+
+        <div class="quiz-wrap" id="tryoutWrap" hidden>
+          <div class="quiz-card">
+            <div class="quiz-top">
+              <div class="quiz-meta">
+                <button class="icon-btn" id="tryoutSpeakQ" title="Dengarkan soal"><span data-icon="volume" data-icon-size="15"></span></button>
+                <span class="q-badge accent" id="tryoutTag">TRYOUT</span><span id="tryoutProgress">Soal 1/1</span>
+              </div>
+              <div class="quiz-timer danger" id="tryoutTimer">⏱ 00:00</div>
+            </div>
+            <div class="quiz-progress"><div class="quiz-progress-fill" id="tryoutBar"></div></div>
+            <div class="quiz-body">
+              <div class="quiz-stem" id="tryoutStem">—</div>
+              <div class="quiz-opts" id="tryoutOpts"></div>
+            </div>
+            <div class="quiz-nav">
+              <button class="btn btn-ghost" id="tryoutPrev">Sebelumnya</button>
+              <div class="quiz-nav-right">
+                <span class="muted" id="tryoutNavInfo"></span>
+                <button class="btn btn-primary" id="tryoutNext">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-wrap" id="tryoutResult" hidden>
+          <div class="result-card" id="tryoutResultCard"></div>
+        </div>
+      </section>
+
+      <!-- ================= E-BOOK ================= -->
+      <section class="view" id="view-ebook">
+        <div class="section-head">
+          <div>
+            <h2>Perpustakaan E-Book &amp; Literasi</h2>
+            <p class="section-sub"><b>300+ judul e-book</b> (30 per mata pelajaran) ditulis bergaya <b>buku pelajaran</b> — pengertian, penjelasan runtut, contoh, rangkuman, kiat ujian — mengikuti <b>Kurikulum Merdeka (Permendikbudristek 12/2024 jo. Permendikdasmen 13/2025)</b>; seluruhnya <b>dibacakan AI companion</b>.</p>
+          </div>
+        </div>
+        <div class="flash-rot" id="flashRot"></div>
+        <div class="filter-bar bank-toolbar">
+          <div class="tb-field"><label>Mata Pelajaran</label>
+            <select id="fBookCat" class="tb-select"></select></div>
+          <div class="tb-field grow"><label>Cari judul</label>
+            <input id="bookSearch" class="tb-input" type="text" placeholder="judul / topik…"></div>
+        </div>
+        <div class="result-count" id="bookCount"></div>
+        <div class="ebook-grid" id="ebookGrid"></div>
+        <div class="pager" id="bookPager"></div>
+
+        <!-- Reader -->
+        <div class="reader-wrap" id="readerWrap" hidden>
+          <div class="reader">
+            <div class="reader-head">
+              <button class="btn btn-sm btn-ghost" id="readerBack"><span data-icon="arrowLeft" data-icon-size="14"></span> Kembali ke Rak</button>
+              <div class="reader-title" id="readerTitle">—</div>
+              <button class="btn btn-sm btn-ghost" id="readerSpeak"><span data-icon="volume" data-icon-size="14"></span> Dengarkan</button>
+              <button class="btn btn-sm btn-primary" id="readerAsk"><span data-icon="message" data-icon-size="14"></span> Tanya Bab Ini</button>
+            </div>
+            <div class="reader-body">
+              <div class="chapter-list" id="chapterList"></div>
+              <article class="chapter-content" id="chapterContent"></article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= KELAS X–XII ================= -->
+      <section class="view" id="view-kelas">
+        <div class="section-head">
+          <div>
+            <h2 id="kelasHeading">Pelajaran IPS Kelas X, XI &amp; XII</h2>
+            <p class="section-sub">Materi kurikulum sekolah <b>lengkap12 mata pelajaran</b> — jalur IPS (Ekonomi, Sosiologi, Geografi, Sejarah), jalur IPA (Fisika, Kimia, Biologi, IPAS), dan mapel bersama (Bahasa Indonesia, Bahasa Inggris, Matematika, Pendidikan Kewarganegaraan) — <b>288 bab</b> — <b>2 semester penuh tiap mapel</b> (4 bab Ganjil + 4 bab Genap) sesuai <b>Fase E (X) &amp; Fase F (XI–XII)</b> Kurikulum Merdeka TP 2026/2027, dengan <b>120 soal latihan per mapel per kelas</b> dan tombol bacakan materi. Tampilan menyesuaikan <b>jalur aktif</b> (IPS/IPA) pada Preferensi.</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-ghost" id="gradeQuizBtn"><span data-icon="file" data-icon-size="15"></span> Latihan Soal Kelas Ini</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-row"><span class="filter-label">Kelas:</span><span class="chips" id="gradeChips"></span></div>
+        </div>
+        <div class="result-count" id="gradeCount"></div>
+        <div class="ebook-grid" id="gradeGrid"></div>
+
+        <div class="reader-wrap" id="gradeReader" hidden>
+          <div class="reader">
+            <div class="reader-head">
+              <button class="btn btn-sm btn-ghost" id="gradeBack"><span data-icon="arrowLeft" data-icon-size="14"></span> Kembali ke Daftar</button>
+              <div class="reader-title" id="gradeTitle">—</div>
+              <button class="btn btn-sm btn-ghost" id="gradeSpeak"><span data-icon="volume" data-icon-size="14"></span> Dengarkan</button>
+              <button class="btn btn-sm btn-primary" id="gradeAsk"><span data-icon="message" data-icon-size="14"></span> Tanya Bab Ini</button>
+            </div>
+            <div class="reader-body">
+              <div class="chapter-list" id="gradeChapterList"></div>
+              <article class="chapter-content" id="gradeChapterContent"></article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TARGET PSIKOLOGI ================= -->
+      <section class="view" id="view-target">
+        <div class="section-head">
+          <div>
+            <h2>Peta Target S1 Psikologi</h2>
+            <p class="section-sub">Simulasikan probabilitas lolos per kampus berdasarkan skor tryout, konsistensi, dan lama persiapan. <span class="warn-note">Estimasi indikatif, bukan kebijakan resmi kampus.</span></p>
+          </div>
+        </div>
+
+        <div class="panel calc-panel">
+          <div class="panel-head"><h3>Kalkulator Probabilitas Lolos</h3></div>
+          <div class="calc-grid">
+            <div class="field">
+              <label>Skor tryout rata-rata Anda <b id="calcScoreVal">620</b> (skala simulasi 0–1000)</label>
+              <input type="range" id="calcScore" min="300" max="950" value="620">
+            </div>
+            <div class="field">
+              <label>Konsistensi skor: <b id="calcConsVal">Sedang</b></label>
+              <input type="range" id="calcCons" min="1" max="3" value="2">
+            </div>
+            <div class="field">
+              <label>Sisa waktu belajar: <b id="calcDaysVal">120 hari</b></label>
+              <input type="range" id="calcDays" min="14" max="365" value="120">
+            </div>
+            <div class="field">
+              <label>Akurasi latihan topik jalur + TPS: <b id="calcAccVal">70%</b></label>
+              <input type="range" id="calcAcc" min="30" max="100" value="70">
+            </div>
+          </div>
+        </div>
+
+        <div class="uni-grid" id="uniGrid"></div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>4 Jalur Masuk S1 Psikologi</h3></div>
+          <div class="path-grid" id="pathGrid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3><span id="roadmapHead">Roadmap 16 Minggu — IPS menuju Psikologi</span></h3></div>
+          <div class="roadmap" id="roadmap"></div>
+        </div>
+      </section>
+
+      <!-- ================= ANALITIK ================= -->
+      <section class="view" id="view-analytics">
+        <div class="section-head">
+          <div>
+            <h2>Analitik Belajar &amp; Sistem Ulangi</h2>
+            <p class="section-sub">Deteksi topik lemah otomatis, <b>Spaced Repetition System (SRS)</b>: soal yang salah muncul kembali pada interval 1 → 3 → 7 → 14 hari, plus <b>Profil Belajar</b> yang dianalisis AI untuk menentukan gaya penjelasan paling efektif bagi Anda.</p>
+          </div>
+          <div class="section-actions"><button class="btn btn-primary" id="startSRS"><span data-icon="rotate" data-icon-size="15"></span> Mulai Ulangi (0 kartu)</button></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3><span data-icon="brain" data-icon-size="16"></span> Profil Belajar — dianalisis &amp; diperbarui otomatis oleh AI</h3></div>
+          <div id="learnerBody" class="learner-grid"></div>
+        </div>
+
+        <div class="stat-grid" id="anaStats"></div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h3>Akurasi per Mapel</h3></div>
+            <div id="subjectChart" class="bar-chart"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Topik Paling Lemah (prioritas latihan)</h3></div>
+            <div id="weakList" class="weak-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Riwayat Tryout</h3></div>
+          <div id="tryoutHistory" class="history-table"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Kartu SRS Jatuh Tempo</h3></div>
+          <div id="srsList" class="srs-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= CHAT ================= -->
+      <section class="view" id="view-chat">
+        <div class="chat-full">
+          <div class="chat-full-head">
+            <div class="companion-avatar">E</div>
+            <div>
+              <h2>Edlyn — AI Companion</h2>
+              <p class="muted">Multi-agent lokal: Router → Tutor / Pustakawan / Pelatih / Penguji / Konselor → Pemeriksa. Baca suara aktif, multi-teknik penjelasan, adaptif pada gaya belajar Anda.</p>
+            </div>
+            <div class="chat-tools">
+              <span class="tech-chip" id="chatStyleChip">Gaya: —</span>
+              <button class="btn btn-sm btn-ghost" id="intelUpdate" title="Perbarui kecerdasan dari feed online (bila terhubung)"><span data-icon="refresh" data-icon-size="13"></span> Perbarui</button>
+              <button class="btn btn-sm btn-ghost" id="aiCfgBtn" title="Regenerasi daring: Wikipedia Indonesia + endpoint AI opsional"><span data-icon="globe" data-icon-size="13"></span> AI Online</button>
+              <button class="icon-btn active" id="voiceAuto" title="Baca jawaban dengan suara (nyala/mati)"><span data-icon="volume" data-icon-size="15"></span></button>
+              <div class="ai-cfg" id="aiCfg" hidden>
+                <div class="ai-cfg-title">🌐 Regenerasi Daring</div>
+                <label>Endpoint AI — OpenAI-compatible (opsional)
+                  <input id="aiEndpoint" type="text" placeholder="https://api.openai.com/v1" autocomplete="off">
+                </label>
+                <label>API key (opsional)
+                  <input id="aiKey" type="password" placeholder="sk-…" autocomplete="off">
+                </label>
+                <label>Model
+                  <input id="aiModel" type="text" placeholder="gpt-4o-mini" autocomplete="off">
+                </label>
+                <div class="ai-cfg-foot">
+                  <button class="btn btn-primary btn-sm" id="aiCfgSave">Simpan</button>
+                  <button class="btn btn-ghost btn-sm" id="aiCfgClear">Hapus</button>
+                  <span id="aiCfgState"></span>
+                </div>
+                <p class="ai-cfg-note">Tanpa endpoint pun Edlyn tetap regeneratif lewat Wikipedia Indonesia: pertanyaan yang belum ada di memori dicari daring, dijawab, lalu disimpan ke memori lokal — lengkap dengan materi terkaitnya.</p>
+              </div>
+            </div>
+            <div class="agent-online"><span class="dot"></span> 5 agen siaga</div>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="quick-chips" id="quickChips"></div>
+          <div class="chat-input-row">
+            <button class="icon-btn mic" id="chatMic" title="Bicara ke Edlyn"><span data-icon="mic" data-icon-size="15"></span></button>
+            <input id="chatInput" type="text" placeholder="Tanya apa saja… pembahasan soal, isi bab, strategi belajar, atau jalur masuk Psikologi">
+            <button class="btn btn-primary" id="chatSend"><span data-icon="send" data-icon-size="15"></span> Kirim</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TENTANG ================= -->
+      <section class="view" id="view-about">
+        <div class="section-head"><div><h2>Tentang, Lisensi &amp; Atribusi</h2><p class="section-sub">Transparansi penuh tentang dasar kurikulum, lisensi desain, konten, dan cara kerja AI aplikasi ini.</p></div></div>
+
+        <div class="panel">
+          <div class="panel-head"><h3><span data-icon="target" data-icon-size="16"></span> ⚙️ Preferensi — Jurusan Tujuan</h3></div>
+          <div class="prose">
+            <p>Aplikasi ini <b>umum untuk dua jalur: IPS dan IPA</b>. Pilih <b>jalur pembelajaran</b> — bank soal, e-book, kelas X–XII, dan paket tryout otomatis menyesuaikan mapel jalur tersebut. Pilih <b>jurusan S1 tujuan</b> (daftar gabungan IPS & IPA, bebas kombinasi dengan jalur); label hero, roadmap16 minggu, probabilitas, dan saran konselor ikut menyesuaikan. Dua pilihan ini independen — jalur IPA dengan target S1 Kedokteran, atau jalur IPS dengan target S1 Kedokteran? Silakan, yang terpenting konsistensi belajarmu.</p>
+            <div class="tb-field" style="max-width:360px"><label>Jalur pembelajaran</label>
+              <select id="fTrack" class="tb-select">
+                <option value="IPS">Jalur IPS — Sosial, Ekonomi & Humaniora</option>
+                <option value="IPA">Jalur IPA — Sains, Kesehatan & Teknik</option>
+              </select></div>
+            <div class="tb-field" style="max-width:360px;margin-top:12px"><label>Jurusan S1 tujuan</label>
+              <select id="fMajor" class="tb-select">
+                <optgroup label="Jalur IPS — Sosial & Humaniora">
+                  <option>Psikologi</option><option>Ekonomi</option><option>Manajemen</option><option>Akuntansi</option>
+                  <option>Hukum</option><option>Ilmu Komunikasi</option><option>Ilmu Politik</option><option>Sosiologi</option>
+                  <option>Hubungan Internasional</option><option>Pendidikan</option><option>Kesehatan Masyarakat</option><option>Antropologi</option>
+                </optgroup>
+                <optgroup label="Jalur IPA — Sains, Kesehatan & Teknik">
+                  <option>Kedokteran</option><option>Kedokteran Gigi</option><option>Farmasi</option><option>Teknik Lingkungan</option>
+                  <option>Arsitektur</option><option>Biologi</option><option>Kimia</option><option>Fisika</option>
+                  <option>Pendidikan IPA</option><option>Keperawatan</option><option>Teknik Industri</option><option>Statistika</option>
+                </optgroup>
+              </select></div>
+            <p class="muted" style="font-size:12.5px;margin-top:8px">Tersimpan lokal di perangkat Anda (offline). Default: <b>Psikologi</b> — perilaku aplikasi tidak berubah sampai Anda memilih jurusan lain.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3><span data-icon="shield" data-icon-size="16"></span> Dasar Kurikulum &amp; Peraturan (Tahun Pelajaran 2026/2027)</h3></div>
+          <div class="prose">
+            <p>Seluruh materi, struktur kelas, dan kisi soal aplikasi ini diselaraskan dengan ketentuan resmi berikut (diperiksa per Desember 2026):</p>
+            <table class="license-table">
+              <tr><td>Kurikulum nasional</td><td><b>Permendikbudristek No. 12 Tahun 2024</b> tentang Kurikulum pada PAUD, Pendidikan Dasar, dan Pendidikan Menengah <b>jo. Permendikdasmen No. 13 Tahun 2025</b> (perubahan) — <b>Kurikulum Merdeka</b> menjadi kerangka kurikulum nasional; satuan yang belum menerapkan wajib mulai <b>paling lambat TP 2026/2027</b> (daerah 3T: 2027/2028).</td></tr>
+              <tr><td>Pembagian fase SMA</td><td><b>Fase E</b> untuk kelas X; <b>Fase F</b> untuk kelas XI–XII (Pasal 30 Permendikbudristek 12/2024). Materi Kelas X–XII aplikasi ini dikelompokkan sesuai fase tersebut.</td></tr>
+              <tr><td>Seleksi masuk PTN</td><td><b>Permendiktisaintek No. 3 Tahun 2026</b> tentang Penerimaan Mahasiswa Baru D3/S1 pada PTN (mencabut Permendikbudriset 48/2022 &amp; 62/2023). UTBK-SNBT 2026: <b>160 soal / 195 menit / 7 subtes</b> (Penalaran Umum, Pengetahuan &amp; Pemahaman Umum, Pemahaman Bacaan &amp; Menulis, Pengetahuan Kuantitatif, Literasi B. Indonesia, Literasi B. Inggris, Penalaran Matematika), penilaian <b>IRT</b>, penyelenggara SNPMB di bawah Kemendiktisaintek.</td></tr>
+              <tr><td>Dasar umum pendidikan</td><td><b>UU No. 20 Tahun 2003</b> (Sistem Pendidikan Nasional), <b>PP No. 19 Tahun 2005</b> (Standar Nasional Pendidikan), <b>UU No. 12 Tahun 2012</b> (Pendidikan Tinggi).</td></tr>
+              <tr><td>Psikologi &amp; kesehatan jiwa</td><td><b>UU No. 18 Tahun 2013</b> tentang Kesehatan Jiwa — konteks profesi psikologi &amp; praktik yang dibahas pada materi pengantar psikologi.</td></tr>
+              <tr><td>Ujian sekolah</td><td>Ujian nasional diatur melalui peraturan menteri terkait; aplikasi memakai <b>soal latihan orisinal bergaya</b> ujian — bukan salinan butir resmi (hak cipta badan ujian dilindungi).</td></tr>
+            </table>
+            <div class="attribution-box">ℹ️ Simulasi skor, probabilitas lolos, dan estimasi kampus bersifat <b>indikatif internal</b> — bukan angka resmi SNPMB atau universitas mana pun. Rilis jadwal &amp; ketentuan resmi selalu rujuk laman penyelenggara (snpmb.id, kemendiktisaintek, kurikulum.kemdikbud.go.id).</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h3>Analisa Lisensi UX/UI</h3></div>
+            <div class="prose">
+              <p><b>Sumber:</b> “Portal Edukasi” oleh <b>Bayu</b> di Figma Community — <a href="https://www.figma.com/community/file/1560683664201983817/portal-edukasi" target="_blank" rel="noopener">figma.com/community/file/1560683664201983817/portal-edukasi</a></p>
+              <table class="license-table">
+                <tr><td>Lisensi</td><td><b>CC BY 4.0</b> (Creative Commons Attribution 4.0 International)</td></tr>
+                <tr><td>Boleh dimodifikasi?</td><td>Ya</td></tr>
+                <tr><td>Boleh komersial?</td><td>Ya</td></tr>
+                <tr><td>Wajib</td><td>Atribusi + tautan lisensi + penandaan bila diadaptasi</td></tr>
+                <tr><td>Kesimpulan</td><td><b>AMAN</b> — struktur &amp; gaya visual dipakai dengan atribusi di halaman ini</td></tr>
+              </table>
+              <div class="attribution-box"><b>Atribusi:</b> UX/UI Edlyn DG Course diadaptasi dari desain “Portal Edukasi” oleh Bayu (Figma Community), berlisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Perubahan: palet warna, sistem ikon SVG orisinal, konten, struktur fitur, dan penambahan modul AI multi-agent + voice.</div>
+              <div class="attribution-box" style="margin-top:10px"><b>Atribusi tambahan:</b> tema terang, hero bertitik mengambang, dan gaya kartu flashcard mengadaptasi desain "SkillRise / Online Course E-Learning" oleh <b>Muhammad Owais</b> (Figma Community), berlisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Perubahan: seluruh palet warna, ilustrasi orisinal buatan proyek, konten, dan integrasi fitur.</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Cara Kerja AI Companion</h3></div>
+            <div class="prose">
+              <p><b>Pipeline multi-agent tanpa server:</b></p>
+              <ol class="agent-pipeline-list">
+                <li><b>Router</b> — mendeteksi maksud (pembahasan soal / materi / strategi / jalur kampus / permintaan penjelasan ulang).</li>
+                <li><b>Agen Spesialis</b> — Tutor, Pustakawan, Pelatih, Penguji, Konselor menjawab dari basis pengetahuan lokal.</li>
+                <li><b>Pemeriksa</b> — memverifikasi jawaban &amp; menandai sumbernya.</li>
+              </ol>
+              <p><b>Adaptasi &amp; multi-teknik:</b> bila Anda menandai <i>“belum paham”</i>, Edlyn tidak mengulang penjelasan awal — ia beralih ke teknik lain (analogi &amp; penggambaran, uraian langkah logis, ringkas visual, atau bahasa sederhana) sesuai Profil Belajar yang dianalisis dari kebiasaan Anda.</p>
+              <p><b>Voice:</b> seluruh jawaban, soal, dan pembahasan dapat dibacakan (Web Speech API) serta Anda dapat menjawab lewat suara bila didukung browser.</p>
+              <p><b>Update kecerdasan:</b> adaptasi gaya &amp; pola belajar berjalan otomatis lokal; bila online, tombol <i>Perbarui</i> mengambil feed pengetahuan JSON yang Anda tentukan dan menggabungkannya ke basis lokal.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Disclaimer Penting</h3></div>
+          <div class="prose">
+            <ul>
+              <li>Soal adalah <b>latihan orisinal bergaya</b> ujian 2019–2025 + soal kurikulum sekolah — bukan salinan ujian resmi.</li>
+              <li>Skor, cutoff kampus, dan probabilitas adalah <b>simulasi indikatif</b> — bukan pernyataan resmi universitas mana pun.</li>
+              <li>Target “90% lolos” adalah <b>arah desain program</b>; hasil akhir bergantung pada konsistensi belajar masing-masing siswa.</li>
+              <li>Fitur suara memakai kemampuan bawaan browser — kualitas &amp; ketersediaan bahasa Indonesia beragam per peramban.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /views -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- Floating companion -->
+<button class="chat-fab" id="chatFab" title="Buka AI Companion"><span data-icon="sparkle" data-icon-size="26"></span></button>
+
+<!-- Chat dock -->
+<div class="chat-dock" id="chatDock" hidden>
+  <div class="chat-dock-head">
+    <div class="companion-avatar small">E</div>
+    <div class="chat-dock-title"><b>Edlyn</b><span class="muted"> · multi-agent + voice</span></div>
+    <button class="icon-btn" id="dockExpand" title="Buka penuh"><span data-icon="link" data-icon-size="14"></span></button>
+    <button class="icon-btn" id="dockClose" aria-label="Tutup"><span data-icon="x" data-icon-size="14"></span></button>
+  </div>
+  <div class="chat-messages dock-messages" id="dockMessages"></div>
+  <div class="quick-chips" id="dockChips"></div>
+  <div class="chat-input-row">
+    <button class="icon-btn mic" id="dockMic" title="Bicara ke Edlyn"><span data-icon="mic" data-icon-size="15"></span></button>
+    <input id="dockInput" type="text" placeholder="Tanya Edlyn…">
+    <button class="btn btn-primary btn-sm" id="dockSend"><span data-icon="send" data-icon-size="14"></span> Kirim</button>
+  </div>
+</div>
+
+<!-- Diagnostik modal -->
+<div class="modal" id="diagModal" hidden>
+  <div class="modal-card" id="diagCard"></div>
+</div>
+
+<button id="voiceStopFab" class="voice-stop-fab" hidden title="Hentikan suara Edlyn sekarang"><span data-icon="x" data-icon-size="14"></span> Hentikan suara</button>
+<script src="icons.js"></script>
+<script src="content.js"></script>
+<script src="content2.js"></script>
+<script src="content3.js"></script>
+<script src="content4.js"></script>
+<script src="content5.js"></script>
+<script src="content6.js"></script>
+<script src="data.js"></script>
+<script src="diagrams.js"></script>
+<script src="gen.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

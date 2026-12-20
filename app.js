@@ -18,7 +18,7 @@ const thumbIco = e => EMOJI_IC[e] || "dot";
 
 /* ================= VOICE (TTS) & MIC (STT) ================= */
 const Voice = {
-  ok: typeof window !== "undefined" && "speechSynthesis" in window,
+  ok: typeof window !== "undefined" && ("speechSynthesis" in window || !!window.EdlynTTS),
   auto: localStorage.getItem("edlyn_voice_auto") !== "0",
   rate: +(localStorage.getItem("edlyn_voice_rate") || 1),
   mood: { rate: 0, pitch: 0 },   /* offset emosi dari Companion */
@@ -51,6 +51,16 @@ const Voice = {
     };
     load();
     speechSynthesis.onvoiceschanged = load;
+    /* Chrome Android/iOS: speak() tanpa gestur user sering DIAM — kunci sekali di gestur pertama */
+    const unlock = () => {
+      try {
+        const u = new SpeechSynthesisUtterance(" "); u.volume = 0;
+        speechSynthesis.speak(u);
+        setTimeout(() => { try { speechSynthesis.cancel(); } catch (e) {} }, 40);
+      } catch (e) {}
+      ["pointerdown", "keydown", "touchend"].forEach(ev => window.removeEventListener(ev, unlock));
+    };
+    ["pointerdown", "keydown", "touchend"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
   },
   clean(t) {
     const base = (window.EdlynAI && window.EdlynAI.normalizeSpeech)
@@ -62,10 +72,30 @@ const Voice = {
       .replace(/\s+/g, " ").trim();
   },
   speak(t, onend) {
-    if (!this.ok) return false;
     const txt = this.clean(t);
     if (!txt) { onend && onend(); return false; }
     const chain = ++this._chain;
+    /* ── Jembatan TTS native Android (APK): WebView tidak mengeluarkan suara ── */
+    if (window.EdlynTTS) {
+      try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+      document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
+      this.active = true; syncVoiceFab();
+      window.EdlynMusic && EdlynMusic.duck(true);
+      let done = false;
+      const finish = () => {
+        if (done || chain !== this._chain) return; done = true;
+        window.__edlynTtsEnd = null;
+        this.active = false; syncVoiceFab();
+        window.EdlynMusic && EdlynMusic.duck(false);
+        document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
+        onend && onend();
+      };
+      window.__edlynTtsEnd = finish;
+      setTimeout(finish, Math.min(45000, 5000 + txt.length * 80)); /* jaga-jawa bila callback hilang */
+      try { window.EdlynTTS.speak(txt); } catch (e) { finish(); return false; }
+      return true;
+    }
+    if (!this.ok) return false;
     speechSynthesis.cancel();
     document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
     this.active = true; syncVoiceFab();
@@ -95,17 +125,21 @@ const Voice = {
         u.pitch = Math.min(1.7, Math.max(0.5, 1.18 + (isQ ? 0.16 : isEx ? 0.10 : (i % 2 ? -0.05 : 0.06)) + (mo.pitch || 0)));
         u.onend = () => { if (chain !== this._chain) return; setTimeout(next, i < chunks.length ? 70 : 0); };
         u.onerror = () => { if (chain !== this._chain) return; setTimeout(next, 50); };
+        try { speechSynthesis.resume(); } catch (e) {}   /* Chrome: status paused macet */
         speechSynthesis.speak(u);
       } catch (e) { setTimeout(next, 60); }
     };
-    next();
+    /* Android Chrome: speak() ~sesaat setelah cancel sering diam — jeda dulu */
+    setTimeout(() => { if (chain === this._chain) next(); }, 55);
     return true;
   },
   stop() {
     this._chain++;
     this.active = false; syncVoiceFab();
     window.EdlynMusic && EdlynMusic.duck(false);
-    if (this.ok) speechSynthesis.cancel();
+    window.__edlynTtsEnd = null;
+    if (window.EdlynTTS) { try { window.EdlynTTS.stop(); } catch (e) {} }
+    try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
     document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
   },
   toggleAuto() {
@@ -2080,7 +2114,7 @@ function init() {
     } else if (g) {
       CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
       renderChat();
-      if (g.fresh) { openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); toast("🌸 Edlyn Companion aktif — Diary harian ada di menu kiri"); }
+      if (g.fresh) { if (window.innerWidth > 720) openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); toast("🌸 Edlyn Companion aktif — Diary harian ada di menu kiri"); }
     }
   } catch (e) {}
   try {
@@ -2198,7 +2232,7 @@ window.EdlynApp.voiceState = () => Voice.mood;
     if (modal) modal.hidden = true;
     if (fn) fn.value = v;
     CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
-    renderChat(); openDock();
+    renderChat(); if (window.innerWidth > 720) openDock();   /* HP: jangan tutupi layar */
     if (Voice.auto && g.speak) Voice.speak(g.speak);
     toast(`Kenalan, ${v}! 👋`);
   });
@@ -2229,7 +2263,7 @@ window.EdlynApp.voiceState = () => Voice.mood;
     try {
       const t = window.Companion.fatigueAlert();
       CHAT.push({ role: "ai", text: t, speak: t.replace(/<[^>]+>/g, " "), meta: { icon: "sparkle", name: "Agen Perawat", sources: ["Analisa kamera (lokal)"] } });
-      renderChat(); openDock();
+      renderChat(); if (window.innerWidth > 720) openDock();  /* HP: toast saja */
       if (Voice.auto) Voice.speak(t.replace(/<[^>]+>/g, " "));
       toast("🚸 Edlyn menyarankan istirahat sejenak");
     } catch (e) {}

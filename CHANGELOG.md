@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.3.2] - 2026-12-19
+
+### Suara AI Companion hidup di APK + tampilan HP rapi
+- **APK: TTS native Android** — WebView tak mengeluarkan suara Web Speech, kini `MainActivity` menyediakan jembatan `EdlynTTS` (TextToSpeech Android, bahasa id-ID, pitch remaja wanita) → **suara companion keluar di aplikasi HP**.
+- **Browser (Chrome Android/iOS):** kunci suara pada gestur pertama, jeda55ms setelah `cancel()` (bug Chrome Android diam), `resume()` sebelum bicara.
+- **HP tak lagi tumpang tindih:** dock companion jadi **bottom-sheet** (≤64vh), tak auto-buka setelah kenalan/greeting/fatigue di layar kecil (FAB tetap ada), FAB tersembunyi saat dock terbuka, toast pindah ke atas.
+- **Landing HP:** tagline disembunyikan ≤600px — judul brand tak terlipat.
+- **About:** URL panjang (Figma) tak lagi melebar keluar layar (`overflow-wrap:anywhere`).
+- **Dashboard admin:** grafik batang kini terisi warna (`.bf` span → `display:block`).
+- e2e: voice ✓ · companion27 · site21 · ui2 46 · license17 · admin75 · music23 · parent17.
+
 ## [1.3.1] - 2026-12-19
 
 ### Kunci lisensi tak hilang + kirim via WhatsApp

@@ -2,6 +2,13 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.3.3] - 2026-12-19
+
+### Perbaikan hasil tes HP: bahasa TTS Indonesia + musik jalan di APK
+- **Suara companion kini BENAR-BENAR bahasa Indonesia:** pemilihan suara TTS diurutkan id-ID → bahasa engine yang mengandung `id` → locale default perangkat → **tidak pernah memaksa Inggris** (dulu fallback `Locale.ENGLISH` membuat suara Inggris membaca teks Indonesia). Voice engine non-jaringan berbahasa Indonesia diprioritaskan.
+- **Musik pendamping belajar jalan di APK:** `fetch()` tidak mendukung skema `file://` di WebView → loader kini memakai **XHR untuk `file://`** (fetch tetap untuk http) + dukungan `decodeAudioData` promise-style →12 trek terputar offline di aplikasi HP.
+- Terverifikasi: musik file:// `playing:True` tanpa error · e2e music23 ✓.
+
 ## [1.3.2] - 2026-12-19
 
 ### Suara AI Companion hidup di APK + tampilan HP rapi

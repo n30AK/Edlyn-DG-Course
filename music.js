@@ -89,11 +89,36 @@
     waveL = waveR = null;
   }
 
+  /* Baca byte trek: WebView (APK file://) TIDAK mendukung fetch() → pakai XHR.
+     http(s) tetap fetch; file:// langsung XHR (didukung WebView + setAllowUniversalAccessFromFileURLs). */
+  function readBytes(url) {
+    if (location.protocol === "file:") {
+      return new Promise((res, rej) => {
+        try {
+          const x = new XMLHttpRequest();
+          x.open("GET", url, true);
+          x.responseType = "arraybuffer";
+          x.onload = () => {
+            if (x.status === 0 || (x.status >= 200 && x.status < 300)) res(x.response);
+            else rej(new Error("HTTP " + x.status));
+          };
+          x.onerror = () => rej(new Error("XHR file:// gagal"));
+          x.send();
+        } catch (e) { rej(e); }
+      });
+    }
+    return fetch(url).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); });
+  }
+
   async function getBuf(t) {
     if (bufCache.has(t.id)) return bufCache.get(t.id);
-    const p = fetch(t.file)
-      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
-      .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)));
+    const p = readBytes(t.file)
+      .then(ab => new Promise((res, rej) => {
+        try {
+          const r = ctx.decodeAudioData(ab, res, rej);
+          if (r && typeof r.then === "function") r.then(res, rej);   /* promise-style engine */
+        } catch (e) { rej(e); }
+      }));
     bufCache.set(t.id, p);
     try { return await p; } catch (e) { bufCache.delete(t.id); throw e; }
   }

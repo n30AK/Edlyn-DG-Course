@@ -200,14 +200,14 @@ window.Companion = (function () {
     return day;
   }
   function logJoke() { const day = ensureDay(); day.jokes += 1; const D = diary(); D[day.d] = day; save(DKEY, D); }
-  function addNote(txt) { const day = ensureDay(); day.note = String(txt || "").slice(0, 600); const D = diary(); D[day.d] = day; save(DKEY, D); }
+  function addNote(txt) { pushDiaryNote(txt, "manual"); }
   function daySummary(day) {
     if (!day) return "Belum ada catatan.";
     const mood = day.moodN ? moodLabel(day.moodSum / day.moodN) : "netral";
     const topics = Object.keys(day.topics || {});
     const parts = [];
     parts.push(`Hari ini kamu mengobrol ${day.userMsgs || 0} pesan dengan Edlyn (mood: ${mood}).`);
-    if (topics.length) parts.push(`Topik yang muncul: ${topics.join(", ")} — sudah tersambung ke pelajaran jalurmu.`);
+    if (topics.length) parts.push(`Topik hari ini: ${topics.join(", ")}.`);
     if ((day.lessons || []).length) parts.push(`Pelajaran diperkuat: ${day.lessons.length} topik lewat percakapan.`);
     if (day.jokes) parts.push(`Tawa hari ini: ${day.jokes} joke.`);
     if (day.note) parts.push(`Catatan kamu: “${day.note}”`);
@@ -236,39 +236,59 @@ window.Companion = (function () {
   function buildDiaryHTML() {
     const tpl = getTemplate();
     const days = daysSorted().slice(0, 14);
+    const chips = TEMPLATES.map(t => `<button class="tpl-chip ${t.id === tpl ? "on" : ""}" data-tpl="${t.id}" title="${esc(t.desc)}">${t.ico} ${t.name}</button>`).join("");
+    const title = `
+      <div class="diary-title">📔 Diary Edlyn <span class="dt-sub">— ${getName() ? esc(getName()) : "Teman Belajar"}</span>
+        <span class="diary-date-badge">${new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span></div>`;
+    const compose = `
+      <div class="diary-compose">
+        <textarea id="diaryNote" rows="3" maxlength="700" placeholder="Tulis ceritamu hari ini… bebas, ini diary kamu ✍️"></textarea>
+        <div class="dc-row">
+          <span class="dc-hint">🌸 Cerita dari obrolan bersama Edlyn masuk otomatis — kotak ini ruangmu menulis sendiri.</span>
+          <button class="btn btn-primary btn-sm" id="diaryNoteSave">✍️ Simpan ke diary</button>
+        </div>
+      </div>`;
     if (!days.length) {
-      return `<div class="diary-paper tpl-${tpl}"><div class="diary-empty">📔 Belum ada memori hari ini — ngobrol sedikit dengan Edlyn, entri pertama otomatis tercatat di sini.</div></div>`;
+      return `
+      <div class="diary-toolbar"><span class="dt-label">Tempel stiker template:</span>${chips}</div>
+      <div class="diary-paper tpl-${tpl}">
+        ${title}
+        <div class="diary-empty">🪺 Belum ada cerita hari ini… ngobrol sedikit dengan Edlyn, lalu tulis juga catatanmu sendiri.</div>
+        ${compose}
+      </div>`;
     }
     const cards = days.map(day => {
       const mood = day.moodN ? moodLabel(day.moodSum / day.moodN) : "netral";
       const moodIco = mood === "positif" ? "😊" : mood === "negatif" ? "🌧️" : "😐";
       const topics = Object.keys(day.topics || {});
       const hrs = Object.entries(day.hours || {}).sort((a, b) => b[1] - a[1])[0];
+      const notes = getDiaryNotes(day.d);
+      if (!notes.length && day.note) notes.push({ t: "", src: "manual", text: day.note });
+      const stamp = new Date(day.d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      const noteHTML = notes.length ? `<div class="dd-notes">${notes.map(n => `
+        <div class="dd-note-card ${n.src === "manual" ? "mine" : "auto"}">
+          <span class="dnc-tag">${n.src === "manual" ? "✍️ tulisanku" : "🌸 cerita bersama Edlyn"}${n.t ? " · " + n.t : ""}</span>
+          <p>${esc(n.text)}</p>
+        </div>`).join("")}</div>`
+        : `<p class="dd-summary">${esc(daySummary(day))}</p>`;
       return `
       <article class="diary-day">
         <header class="dd-head">
-          <span class="dd-date">${esc(day.d)}</span>
+          <span class="dd-date">📅 ${stamp}</span>
           <span class="dd-mood">${moodIco} ${mood}</span>
         </header>
-        <p class="dd-summary">${esc(daySummary(day))}</p>
+        ${noteHTML}
         ${topics.length ? `<div class="dd-topics">${topics.map(t => `<span class="dd-chip">#${esc(t)}</span>`).join("")}</div>` : ""}
-        ${(day.exchanges || []).length ? `<ul class="dd-quotes">${day.exchanges.slice(-3).map(x => `<li>“${esc(x.u)}…”</li>`).join("")}</ul>` : ""}
-        ${hrs ? `<div class="dd-meta">🕓 Jam paling ramai: ${String(hrs[0]).padStart(2, "0")}:00 · ${day.userMsgs} pesan · 😄 ${day.jokes || 0} joke</div>` : ""}
-        ${day.note ? `<div class="dd-note">✍️ ${esc(day.note)}</div>` : ""}
+        ${(day.exchanges || []).length ? `<ul class="dd-quotes">${day.exchanges.slice(-2).map(x => `<li>“${esc(x.u)}…”</li>`).join("")}</ul>` : ""}
+        ${hrs ? `<div class="dd-meta">🕓 obrolan ramai jam ${String(hrs[0]).padStart(2, "0")}:00 · ${day.userMsgs} pesan hari itu</div>` : ""}
       </article>`;
     }).join("");
     return `
-    <div class="diary-toolbar">
-      <span class="dt-label">Template:</span>
-      ${TEMPLATES.map(t => `<button class="tpl-chip ${t.id === tpl ? "on" : ""}" data-tpl="${t.id}" title="${esc(t.desc)}">${t.ico} ${t.name}</button>`).join("")}
-    </div>
+    <div class="diary-toolbar"><span class="dt-label">Tempel stiker template:</span>${chips}</div>
     <div class="diary-paper tpl-${tpl}">
-      <div class="diary-title">📔 Diary Edlyn — ${getName() ? esc(getName()) : "Teman Belajar"}</div>
+      ${title}
+      ${compose}
       ${cards}
-    </div>
-    <div class="diary-addnote">
-      <input id="diaryNote" type="text" placeholder="Tulis catatan pribadi untuk hari ini…" maxlength="600">
-      <button class="btn btn-primary btn-sm" id="diaryNoteSave">Simpan catatan</button>
     </div>`;
   }
 
@@ -534,8 +554,8 @@ window.Companion = (function () {
         return `${name ? name + ", " : ""}kabarku baik — otakku justru paling hidup kalau kamu mampir. Kabarmu gimana? Kalau lagi enak, cerita dong satu hal yang bikin senang hari ini; kalau lagi berat, kita bedah pelan-pelan.`;
       } },
     { id: "cuaca", re: /(cuaca|hujan|gerimis|panas|berawan|dingin|badai|musim hujan)/i,
-      reply: () => `Cuaca sering jadi bahan obrolan, tapi juga pelajaran! 🌦️ `,
-      lesson: true },
+      reply: (ctx) => weatherReply(ctx.raw || ""),
+      weather: true },
     { id: "makasih", re: /^\s*(makasih|terima kasih|thanks|thx|tengkyu|thank you)[!.\s]*$/i,
       reply: () => `Sama-sama! 🌼 Namanya juga teman — aku senang kamu mau cerita. Kalau ada lagi, kapan saja.` },
     { id: "pamit", re: /^\s*(dadah|bye+|sampai jumpa|selamat tinggal|aku pergi|goodbye|see you)[!.\s]*$/i,
@@ -567,6 +587,68 @@ window.Companion = (function () {
     { id: "lama", re: /(kapan kamu|siapa kamu|umurmu|asal kamu|kamu siapa)/i,
       reply: () => `Aku Edlyn — pendamping belajarmu yang berjalan lokal di perangkat ini. 🤖 Bukan tutor yang menghakimi; teman yang mengingatkan, mendengarkan, dan menyambungkan pelajaran ke kehidupanmu. Mulai dari mana hari ini?` }
   ];
+  /* ===== CUACA — dijawab seperti manusia (kondensasi + keselamatan petir) ===== */
+  const WEATHER_PLACES = ["mojokerto","jombang","surabaya","malang","kediri","gresik","sidoarjo","lamongan","bangkalan","bojonegoro","tuban","nganjuk","magetan","madiun","ponorogo","blitar","trenggalek","situbondo","bondowoso","banyuwangi","pasuruan","probolinggo","ngawi","jakarta","bandung","semarang","yogyakarta","jogja","solo","denpasar","medan","palembang","makassar"];
+  function weatherPlace(raw) {
+    const s = String(raw || "").toLowerCase();
+    for (const p of WEATHER_PLACES) if (s.indexOf(p) >= 0) return p.replace(/^./, c => c.toUpperCase());
+    return "";
+  }
+  function genderHint() {
+    const n = (getName() || "").toLowerCase();
+    if (!n) return "n";
+    if (/(ayu|sri|dewi|putri|ani|siti|rina|dina|nadia|sinta|sari|indah|lia|mega|ratna|ita|tika|yuni|dian|fitri|zahra|nabila|aisha|kirana|sekar|laras|citra|novi|gadis|amel|salma|keisha|alea)/.test(n)) return "f";
+    if (/(bima|ardi|rizky|rizwan|agung|eko|budi|joko|fajar|gilang|hanif|ilham|yudi|udin|reza|rafi|farhan|dimas|yusuf|galih|bagas|wahyu|taufik|imam|saiful|cahyo|angga|dedi|heri|slamet|andre|praba)/.test(n)) return "m";
+    return "n";
+  }
+  function weatherReply(raw) {
+    const p = weatherPlace(raw);
+    const daerah = p ? p : "daerahmu";
+    return `Wah, nanya cuaca~ 😊 Kalau di ${daerah} sekarang lagi musim hujan (sekitar Desember–Maret), biasanya pagi cerah, lalu sore atau malam sering turun hujan. Catatan jujurnya: aku nggak punya data cuaca langsung, jadi untuk kepastiannya cek prakiraan BMKG ya. 😄
+
+Cara cepat memahamnya: hujan itu terjadi karena KONDENSASI — air dari laut, sawah, dan sungai menguap kena panas matahari, uapnya naik ke atas, makin atas makin dingin, lalu mengembun jadi butiran air di awan. Karena udara nggak bisa menyimpan uap selamanya, butiran itu makin lama makin berat — jatuh deh jadi hujan. Intinya sederhana: uap air → dingin → mengembun → jatuh. 🌧️
+
+Satu hal yang paling penting: kalau hujan disertai PETIR, jangan berteduh di bawah pohon ya! Kenapa? Petir adalah arus listrik raksasa yang selalu mencari jalur tercepat menuju tanah — pohon adalah benda paling tinggi di sekitarmu, jadi pohon itu yang "dipilih" sambarannya. Kulit pohon yang basah dan getah yang mengalir membuatnya jadi konduktor listrik yang baik. Begitu sambaran mengenai pohon, listriknya menyebar lewat tanah di sekitar akar — namanya arus tanah (step voltage), dan kaki kamu yang menapak tanah ikut menjadi bagian dari jalur arus itu. Bahkan tanpa tersambar langsung, percikan listrik bisa "lompat" dari pohon ke tubuhmu (side flash) karena jaraknya dekat.
+
+Aman yang benar: masuk rumah atau gedung tertutup; kalau di jalan, berteduh di dalam mobil bercatap metal — body mobil memindahkan listrik ke tanah. Kalau terjebak di tempat terbuka: jauhi pohon tunggal dan tiang tinggi, buang benda logam dari tangan, dan kalau terpaksa, jongkok dengan kaki rapat serta tangan memeluk lutut — supaya bila arus melewati tanah, jalurnya tidak melewati jantungmu. ⚡`;
+  }
+  function weatherDiary(raw) {
+    const p = weatherPlace(raw);
+    const daerah = p || "daerahku";
+    const g = genderHint();
+    const buka = g === "f" ? `Pagi-pagi aku sempat nanya Edlyn soal hujan di ${daerah}.`
+      : g === "m" ? `Hari ini aku nanya Edlyn soal cuaca ${daerah}.`
+      : `Hari ini aku sempat tanya Edlyn soal hujan di ${daerah}.`;
+    const isi = `Katanya lagi musim hujan — pagi cerah, sore sering turun. Aku jadi ingat pelajaran kecil: hujan itu uap air yang mendingin lalu mengembun (kondensasi); sederhana, tapi itu yang menentukan cuaca tiap hari.`;
+    const jaga = g === "f" ? `Oh iya, aku catat satu yang penting: kalau hujan petir jangan berteduh di bawah pohon — listriknya bisa menyebar lewat tanah. Hati-hati ya, diri sendiri juga harus dijaga. 🌧️`
+      : `Satu yang aku catat: kalau petir, jangan berteduh di bawah pohon — pohon benda tinggi, sambarannya memilih dia, arusnya nyebar lewat tanah. Jaga diri itu bagian dari bertumbuh. ⛈️`;
+    return `${buka} ${isi} ${jaga}`;
+  }
+  function cutQ(raw) { const q = String(raw || "").trim().replace(/\s+/g, " "); return q.length > 90 ? q.slice(0, 90) + "…" : q; }
+  const AUTO_NOTE_TEXT = {
+    sekolah: (raw) => `Hari ini cerita soal sekolah sama Edlyn: “${cutQ(raw)}”. Pelajaran paling nempel kalau datang dari cerita sendiri.`,
+    rencana: (raw) => `Aku sempat ngobrol rencana hari ini sama Edlyn: “${cutQ(raw)}”. Menyusun rencana kecil bikin kepala lebih ringan.`,
+    capek: (raw) => `Hari ini aku bilang sama Edlyn kalau lagi capek: “${cutQ(raw)}”. Aku ingat: istirahat bukan malas, tapi pengisi ulang energi.`,
+    sedih: (raw) => `Hari ini perasaanku lagi nggak enak dan aku cerita ke Edlyn: “${cutQ(raw)}”. Menyebut perasaan dengan kata-kata sudah langkah pertama mengatasinya.`,
+    teman: (raw) => `Hari ini ngobrol soal teman sama Edlyn: “${cutQ(raw)}”. Kualitas teman lebih penting dari jumlahnya.`
+  };
+  function pushDiaryNote(text, src) {
+    try {
+      const K = "edlyn_diary_notes_v1";
+      const all = JSON.parse(localStorage.getItem(K) || "{}");
+      const d = dayKey();
+      const t = String(text || "").slice(0, 700);
+      if (!t) return;
+      if (!all[d]) all[d] = [];
+      all[d].push({ t: new Date().toTimeString().slice(0, 5), src: src === "manual" ? "manual" : "auto", text: t });
+      if (all[d].length > 30) all[d] = all[d].slice(-30);
+      localStorage.setItem(K, JSON.stringify(all));
+    } catch (e) {}
+  }
+  function getDiaryNotes(day) {
+    try { const all = JSON.parse(localStorage.getItem("edlyn_diary_notes_v1") || "{}"); return all[day || dayKey()] || []; } catch (e) { return []; }
+  }
+
   function intercept(text, ctx) {
     const raw = String(text || "");
     const sc = scoreText(raw);
@@ -580,18 +662,22 @@ window.Companion = (function () {
     if (!hit) return null; /* bukan small-talk → pipeline AI biasa */
 
     const joke = jokeFor(moodLabel(sc));
-    const base = hit.reply({ joke: "😄 " + joke });
+    const base = hit.reply({ joke: "😄 " + joke, raw: raw });
     let html = esc(base).replace(/\n/g, "<br>");
     if (hit.cheer) { logJokeIfCheer(hit, joke, html); }
     /* sentilan pelajaran otomatis */
     let lessonHtml = null;
-    if (hit.lesson || detectLesson(raw)) lessonHtml = sentilan(raw);
+    if ((hit.lesson || detectLesson(raw)) && !hit.weather) lessonHtml = sentilan(raw);
     if (lessonHtml) html += "<br><br>" + lessonHtml;
     /* joke eksplisit */
     if (hit.id === "joke") { html = "😄 " + esc(joke) + (lessonHtml ? "" : ""); logJoke(); }
     /* lanjutan inisiatif */
     if (hit.id === "kabar" || hit.id === "salam") html += `<br><br>🌱 <i>${esc(pick(QOTD, new Date().getDate()))}</i>`;
 
+    try {
+      if (hit.weather) pushDiaryNote(weatherDiary(raw), "auto");
+      else if (AUTO_NOTE_TEXT[hit.id]) pushDiaryNote(AUTO_NOTE_TEXT[hit.id](raw), "auto");
+    } catch (e) {}
     const speak = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     setVoiceMood(sc <= -1.5 ? "negatif" : sc >= 1.5 ? "semangat" : "netral");
     return {
@@ -605,6 +691,7 @@ window.Companion = (function () {
   /* Untuk jalur pipeline AI biasa: cek sentilan topik */
   function maybeSentilan(text, intent) {
     if (["pembahasan", "materi", "drill"].includes(intent)) return null;
+    if (/(cuaca|hujan|gerimis|berawan|badai|musim hujan|petir)/i.test(String(text || ""))) return null;
     return sentilan(text);
   }
 
@@ -616,6 +703,6 @@ window.Companion = (function () {
     jokeFor, getPersona, personaType,
     noteExchange, logJoke, addNote, diary, daysSorted, daySummary, rangeDays,
     buildDiaryHTML, buildReport, TEMPLATES, getTemplate, setTemplate,
-    dayKey, jarvisEvent, brainBalance, getWawasan
+    dayKey, jarvisEvent, brainBalance, getWawasan, pushDiaryNote, getDiaryNotes
   };
 })();

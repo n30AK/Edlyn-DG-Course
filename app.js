@@ -454,7 +454,6 @@ function go(view) {
   window.scrollTo({ top: 0 });
   if (view === "analytics") renderAnalytics();
   if (view === "diary") { try { window.renderDiary(); } catch (e) {} }
-  if (view === "report") { try { window.renderReport(window._rp || "day"); } catch (e) {} }
   if (view === "target") { renderUnis(); }
   if (view === "chat") { renderChat(); setTimeout(() => $("#chatInput").focus(), 80); }
 }
@@ -714,7 +713,7 @@ function renderBank() {
     const first = allQ().find(q => q.id === c.dataset.qid);
     const same = filtered().filter(q => q.subject === first.subject);
     const set = [first, ...shuffle(same.filter(q => q.id !== first.id)).slice(0, 7)];
-    openSoalModal(first, { bankSet: set });
+    openSoalPage(first, { bankSet: set, from: "bank" });
   }));
   const fd = $("#filterDot"); if (fd) fd.hidden = !(bankF.exam !== "Semua" || bankF.level !== "Semua" || bankF.year !== "Semua" || bankF.subject !== "Semua" || bankF.search);
   renderPager(pages);
@@ -943,6 +942,101 @@ function jarvisPush(res) {
 
 /* ===== JENDELA SOAL LEBAR — Bank Soal & Tryout (ruang luas utk pembahasan+trik) ===== */
 let soalModalCtx = null;
+/* ===== HALAMAN SOAL — sub-modul per soal (tanpa scroll, ruang lebar untuk pembahasan+trik) ===== */
+let soalPageCtx = null;
+function openSoalPage(q, opts) {
+  opts = opts || {};
+  if (!q || !$("#view-soal")) return;
+  soalPageCtx = { q, opts, sel: opts.selected != null ? opts.selected : null, checked: !!opts.checked };
+  if (opts.from === "review") {
+    const r = $("#toReview"); if (r && !r.hidden) { r.hidden = true; document.body.classList.remove("modal-open"); }
+  }
+  go("soal");
+  const asal = opts.from === "review" ? "tryout" : "bank";
+  $$(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === asal));
+  $("#spCrumb").textContent = (opts.from === "review" ? "Tryout · Periksa Jawaban" : "Bank Soal") + " → " + (q.subject || "Soal") + " · " + (q.topic || "");
+  $("#spMeta").innerHTML = badgesFor(q);
+  $("#spStem").textContent = q.id + " — " + q.q;
+  $("#spOpts").innerHTML = q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-key">${"ABCDE"[i]}</span><span>${o.replace(/^[A-E]\.\s*/, "")}</span></button>`).join("");
+  const vd = $("#spVerdict"); if (vd) { vd.hidden = true; vd.textContent = ""; }
+  $("#spSide").innerHTML = `<div class="sp-locked">🔒 Pilih jawaban lalu klik <b>Periksa Jawaban</b> — kunci, pembahasan runtut, dan trik ujian akan terbuka di ruang lebar ini.</div>`;
+  $("#spInfo").innerHTML = `
+    <div class="side-row"><span>Mapel</span><b>${esc(q.subject || "—")}</b></div>
+    <div class="side-row"><span>Topik</span><b>${esc(q.topic || "—")}</b></div>
+    <div class="side-row"><span>Ujian</span><b>${esc(q.exam || "—")} ${q.year || ""}</b></div>
+    <div class="side-row"><span>Kelas</span><b>${q.grade || "—"}</b></div>
+    <div class="side-row"><span>Level</span><b>${esc(q.level || "—")}</b></div>
+    <div class="side-row"><span>Perkiraan</span><b>${q.mins || "?"} menit</b></div>`;
+  const markSel = i => { soalPageCtx.sel = i; $$("#spOpts .opt").forEach(x => x.classList.toggle("selected", +x.dataset.i === i)); };
+  $$("#spOpts .opt").forEach(b => b.addEventListener("click", () => { if (soalPageCtx.checked) return; markSel(+b.dataset.i); }));
+  const ck = $("#spCheck");
+  if (opts.checked) {
+    if (ck) ck.hidden = true;
+    $$("#spOpts .opt").forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.ans) b.classList.add("correct");
+      else if (opts.selected != null && i === opts.selected) b.classList.add("wrong");
+    });
+    renderSpExplain(q, opts.selected != null ? opts.selected : null, true);
+  } else {
+    if (ck) { ck.hidden = false; ck.onclick = () => {
+      if (soalPageCtx.sel == null) { toast("Pilih salah satu jawaban dulu."); return; }
+      if (soalPageCtx.checked) return;
+      soalPageCtx.checked = true;
+      $$("#spOpts .opt").forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.ans) b.classList.add("correct");
+        else if (i === soalPageCtx.sel) b.classList.add("wrong");
+      });
+      renderSpExplain(q, soalPageCtx.sel, false);
+    }; }
+  }
+  const dr = $("#spDrill");
+  if (dr) {
+    if (opts.bankSet) {
+      dr.hidden = false;
+      dr.textContent = `📝 Latihan ${opts.bankSet.length} soal serupa`;
+      dr.onclick = () => { closeSoalPage(); startQuiz(opts.bankSet, `${q.subject} — ${q.topic}`); };
+    } else dr.hidden = true;
+  }
+  const ak = $("#spAsk");
+  if (ak) ak.onclick = () => { closeSoalPage(); openDock(); sendChat(`Pembahasan ${q.id}`, { question: q }); };
+  const bk = $("#spBack");
+  if (bk) bk.onclick = closeSoalPage;
+}
+function renderSpExplain(q, sel, pre) {
+  const unanswered = sel == null;
+  const ok = sel === q.ans;
+  const vd = $("#spVerdict");
+  if (vd) {
+    vd.hidden = false;
+    vd.className = "sp-verdict " + (unanswered ? "skip" : ok ? "ok" : "no");
+    vd.textContent = unanswered ? "⬜ Belum dijawab — kunci tetap dibuka untuk belajar"
+      : ok ? "✅ Benar! Mantap." : "❌ Belum tepat — baca pembahasannya pelan-pelan.";
+  }
+  const expText = `Kunci: ${"ABCDE"[q.ans]}. ${q.opts[q.ans].replace(/^[A-E]\.\s*/, "")}. ${q.exp || q.sol}` + (q.trik ? ` Trik ujian: ${q.trik}` : "");
+  const side = $("#spSide");
+  if (side) side.innerHTML = `
+    <div class="ans">🔑 Kunci: ${"ABCDE"[q.ans]}. ${esc(String(q.opts[q.ans] || "").replace(/^[A-E]\.\s*/, ""))}</div>
+    <div class="sp-exp">${q.exp || q.sol}</div>
+    ${q.trik ? `<div class="trik-box">⚡ <b>Trik ujian:</b> ${q.trik}</div>` : ""}
+    <div class="m-actions">
+      <button class="m-act" id="spSpeak">${ic("volume", 12)} Bacakan pembahasan</button>
+      <button class="m-act hot" id="spRephrase">${ic("rotate", 12)} Belum paham — cara lain</button>
+    </div>`;
+  const sp = $("#spSpeak");
+  if (sp) sp.addEventListener("click", e => { e.currentTarget.classList.add("speaking"); Voice.speak(expText, () => e.currentTarget.classList.remove("speaking")); });
+  const rp = $("#spRephrase");
+  if (rp) rp.addEventListener("click", () => { noteConfusion(q.topic); closeSoalPage(); openDock(); sendChat("belum paham", { rephrase: true, prev: expText, topic: q.topic, question: q }); });
+  if (Voice.auto) Voice.speak(expText);
+  if (!pre) recordAnswer(q, ok);
+}
+function closeSoalPage() {
+  const from = (soalPageCtx && soalPageCtx.opts && soalPageCtx.opts.from) || "bank";
+  soalPageCtx = null;
+  if (from === "review") { go("tryout"); try { openTryoutReview(); } catch (e) {} }
+  else go("bank");
+}
 function openSoalModal(q, opts) {
   opts = opts || {};
   const body = $("#soalBody");
@@ -1042,6 +1136,7 @@ $("#soalModal").addEventListener("click", e => { if (e.target.id === "soalModal"
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   closeSoalModal();
+  if ($("#view-soal") && $("#view-soal").classList.contains("active")) closeSoalPage();
   const r = $("#toReview"); if (r && !r.hidden) { r.hidden = true; document.body.classList.remove("modal-open"); }
 });
 
@@ -1068,7 +1163,7 @@ function openTryoutReview() {
     ${rows}`;
   $$("#toReviewBody [data-rev]").forEach(b => b.addEventListener("click", () => {
     const i = +b.dataset.rev;
-    openSoalModal(to.list[i], { checked: true, selected: to.ans[i] });
+    openSoalPage(to.list[i], { checked: true, selected: to.ans[i], from: "review" });
   }));
   $("#toReview").hidden = false;
   document.body.classList.add("modal-open");
@@ -1982,7 +2077,7 @@ function init() {
     } else if (g) {
       CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
       renderChat();
-      if (g.fresh) { openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); toast("🌸 Edlyn Companion aktif — sapaan, Diary & Laporan ada di menu kiri"); }
+      if (g.fresh) { openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); toast("🌸 Edlyn Companion aktif — Diary harian ada di menu kiri"); }
     }
   } catch (e) {}
   try {
@@ -2108,13 +2203,6 @@ window.EdlynApp.voiceState = () => Voice.mood;
 })();
 (function wireDiary(){
   window.renderDiary = function(){
-    const bb = document.getElementById("brainBox");
-    if (bb && window.Companion.brainBalance) {
-      try {
-        const b = window.Companion.brainBalance();
-        bb.innerHTML = `<h4>🧠 Keseimbangan Otak Kiri &amp; Kanan hari ini</h4><div class="brain-cols"><div class="brain-card"><b>🧮 Otak Kiri — Logika &amp; Analisis</b>${b.left}</div><div class="brain-card"><b>🎨 Otak Kanan — Kreativitas &amp; Imajinasi</b>${b.right}</div></div>`;
-      } catch (e) {}
-    }
     const p = document.getElementById("diaryPane"); if (!p) return;
     p.innerHTML = window.Companion.buildDiaryHTML();
     p.querySelectorAll(".tpl-chip").forEach(b => b.addEventListener("click", () => { window.Companion.setTemplate(b.dataset.tpl); window.renderDiary(); }));

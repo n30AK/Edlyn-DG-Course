@@ -32,7 +32,6 @@
       <a class="nav-item" data-view="analytics"><span class="nav-ico" data-icon="chart"></span> Analitik &amp; SRS</a>
       <a class="nav-item" data-view="chat"><span class="nav-ico" data-icon="message"></span> AI Companion</a>
       <a class="nav-item" data-view="diary"><span class="nav-ico" data-icon="book"></span> Diary Harian</a>
-      <a class="nav-item" data-view="report"><span class="nav-ico" data-icon="chart"></span> Laporan Orang Tua</a>
       <a class="nav-item" data-view="about"><span class="nav-ico" data-icon="info"></span> Tentang &amp; Lisensi</a>
     </nav>
 
@@ -468,29 +467,9 @@
       <section class="view" id="view-diary">
         <div class="section-head">
           <div><h2>Diary Harian</h2>
-          <p class="section-sub">Memori obrolan harian bersama Edlyn — otomatis tercatat, tersimpan lokal di perangkat, dengan pilihan template desain.</p></div>
+          <p class="section-sub">Ini diary kamu — bukan formulir. Cerita dari obrolan bersama Edlyn masuk otomatis, dan kamu bebas menulis catatan sendiri; semuanya tersimpan lokal di perangkat.</p></div>
         </div>
-        <div class="brain-box" id="brainBox"></div>
         <div id="diaryPane"></div>
-      </section>
-
-      <!-- ================= LAPORAN ORANG TUA ================= -->
-      <section class="view" id="view-report">
-        <div class="section-head">
-          <div><h2>Laporan Orang Tua</h2>
-          <p class="section-sub">Ringkasan pendampingan harian/mingguan/bulanan — cetak/PDF langsung atau ekspor teks untuk dibagikan kepada orang tua.</p></div>
-        </div>
-        <div id="reportPane">
-          <div class="report-controls">
-            <button class="d-period on" data-period="day">📅 Harian</button>
-            <button class="d-period" data-period="week">🗓️ Mingguan</button>
-            <button class="d-period" data-period="month">📆 Bulanan</button>
-            <span class="rc-spacer"></span>
-            <button class="btn btn-primary btn-sm" id="reportPrint">🖨️ Cetak / PDF</button>
-            <button class="btn btn-ghost btn-sm" id="reportExport">⬇️ Ekspor teks</button>
-          </div>
-          <div id="reportOut"></div>
-        </div>
       </section>
 
       <!-- ================= JENDELA SOAL LEBAR & REVIEW TRYOUT ================= -->
@@ -506,6 +485,35 @@
           <div id="toReviewBody"></div>
         </div>
       </div>
+
+      <!-- ================= HALAMAN SOAL (sub-modul per soal) ================= -->
+      <section class="view" id="view-soal">
+        <div class="sp-top">
+          <button class="btn btn-ghost" id="spBack">← Kembali</button>
+          <span class="sp-crumb" id="spCrumb"></span>
+        </div>
+        <div class="soal-page">
+          <div class="sp-main">
+            <div class="q-badges" id="spMeta"></div>
+            <div class="quiz-stem" id="spStem"></div>
+            <div class="quiz-opts" id="spOpts"></div>
+            <div class="sp-verdict" id="spVerdict" hidden></div>
+            <div class="soal-actions">
+              <button class="btn btn-primary" id="spCheck">✅ Periksa Jawaban</button>
+              <button class="btn btn-ghost" id="spDrill" hidden>📝 Latihan serupa</button>
+              <button class="btn btn-ghost" id="spAsk">🩵 Tanya Edlyn</button>
+            </div>
+          </div>
+          <aside class="sp-side">
+            <div class="side-title">📖 Pembahasan &amp; Trik</div>
+            <div class="sp-side-body" id="spSide">
+              <div class="sp-locked">🔒 Pilih jawaban lalu klik <b>Periksa Jawaban</b> — kunci, pembahasan runtut, dan trik ujian akan terbuka di ruang lebar ini.</div>
+            </div>
+            <div class="side-title" style="margin-top:14px">📋 Rincian soal</div>
+            <div id="spInfo"></div>
+          </aside>
+        </div>
+      </section>
 
       <!-- ================= TENTANG ================= -->
       <section class="view" id="view-about">

@@ -14,7 +14,8 @@ const LS = {
 const K = {
   pin: "edlyn_admin_pin", users: "edlyn_admin_users", pt: "edlyn_admin_pt",
   tasks: "edlyn_admin_tasks", hrd: "edlyn_admin_hrd", journal: "edlyn_admin_journal",
-  po: "edlyn_admin_po", inv: "edlyn_admin_inv", sess: "edlyn_admin_sess"
+  po: "edlyn_admin_po", inv: "edlyn_admin_inv", sess: "edlyn_admin_sess",
+  lic: "edlyn_admin_lic", pricing: "edlyn_admin_pricing", audit: "edlyn_admin_audit"
 };
 const DEF_PIN = "edlyn2026";
 const fmtIDR = n => "Rp" + Math.round(+n || 0).toLocaleString("id-ID");
@@ -103,7 +104,34 @@ const SEED = {
     { id: "INV-04", nama: "Kuota API AI agen", stok: 78, satuan: "%", min: 20 },
     { id: "INV-05", nama: "Slot webinar guru", stok: 8, satuan: "slot", min: 5 }
   ],
-  activity: [12, 18, 15, 22, 20, 26, 24]
+  activity: [12, 18, 15, 22, 20, 26, 24],
+  /* ---- Lisensi3 level (patokan pasar edtech ID: ELearn99–249rb, RPLSmart150–700rb,
+     Dibimbing99–449rb, Afisena149rb–2,999jt, Tenka B2B1,25–3,75jt/bln, SAE Rp3.500/siswa) ---- */
+  pricing: { basic: 0, pro: 59000, proTahun: 590000, ent: 750000, entTahun: 7500000, users: 1240, conv: 6, entRate: 1 },
+  lic: [
+    { id: "EDLYN-BSC-7K2M-9QX4", tier: "basic", pemilik: "Alya Rahmadani", terbit: "2026-11-02", berlaku: "2027-11-02", status: "aktif" },
+    { id: "EDLYN-PRO-3F8A-J2N7", tier: "pro", pemilik: "Budi Santoso", terbit: "2026-11-15", berlaku: "2026-12-15", status: "aktif" },
+    { id: "EDLYN-PRO-9WQZ-4LM2", tier: "pro", pemilik: "Citra Lestari", terbit: "2026-12-01", berlaku: "2027-01-01", status: "trial" },
+    { id: "EDLYN-ENT-K5R8-TX3B", tier: "enterprise", pemilik: "Bimbel Cerdas Surabaya", terbit: "2026-10-20", berlaku: "2027-10-20", status: "aktif" },
+    { id: "EDLYN-ENT-P2V6-HN9C", tier: "enterprise", pemilik: "SMA Harapan Jakarta", terbit: "2026-09-01", berlaku: "2026-12-01", status: "kedaluwarsa" },
+    { id: "EDLYN-PRO-M8D3-RY5K", tier: "pro", pemilik: "Dimas Prakoso", terbit: "2026-11-28", berlaku: "2026-12-28", status: "aktif" },
+    { id: "EDLYN-BSC-X4N7-WQ1Z", tier: "basic", pemilik: "Siti Marlina", terbit: "2026-12-10", berlaku: "2027-12-10", status: "trial" },
+    { id: "EDLYN-PRO-J6C9-BF2V", tier: "pro", pemilik: "Kursus Nusa Mulia", terbit: "2026-08-15", berlaku: "2026-11-15", status: "cabut" }
+  ],
+  services: [
+    { ico: "🌐", n: "Web Console & Aplikasi Siswa", up: "99,9%", lat: "42 ms", p: 99 },
+    { ico: "🧠", n: "AI Multi-Agent (offline engine)", up: "100%", lat: "18 ms", p: 100 },
+    { ico: "🔊", n: "Voice Synthesis (modulasi emosi)", up: "99,7%", lat: "120 ms", p: 97 },
+    { ico: "📚", n: "Knowledge Regen (Wikipedia online)", up: "98,9%", lat: "640 ms", p: 93, wa: true },
+    { ico: "📷", n: "Face API (CDN weights)", up: "97,2%", lat: "1,2 s", p: 88, wa: true },
+    { ico: "💾", n: "Cadangan Otomatis (harian)", up: "100%", lat: "03:00 WIB", p: 100 }
+  ],
+  audit: [
+    { t: "19 Des202603:20", i: "🔐", a: "sistem", k: "Konsol dibuka (PIN)" },
+    { t: "18 Des2026 21:04", i: "🎫", a: "lisensi", k: "Kunci EDLYN-PRO-M8D3-RY5K dibuat untuk Dimas Prakoso" },
+    { t: "18 Des2026 14:37", i: "🤖", a: "agen", k: "Tugas penambahan soal IPAS Kelas VII dijalankan" },
+    { t: "17 Des2026 09:12", i: "💰", a: "harga", k: "Harga Pro diubah menjadi Rp59.000/bln (uji animo tahap1)" }
+  ]
 };
 const COA = [
   { c: "1101", n: "Kas", t: "aset" }, { c: "1102", n: "Bank", t: "aset" },
@@ -122,6 +150,24 @@ const getHRD = () => store(K.hrd, SEED.hrd);
 const getJour = () => store(K.journal, SEED.journal);
 const getPO = () => store(K.po, SEED.po);
 const getInv = () => store(K.inv, SEED.inv);
+const getLic = () => store(K.lic, SEED.lic);
+const getPricing = () => store(K.pricing, SEED.pricing);
+const getAudit = () => store(K.audit, SEED.audit);
+function logAudit(i, k) {
+  const a = getAudit();
+  a.unshift({ t: new Date().toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }), i, a: "admin", k });
+  LS.set(K.audit, a.slice(0, 60));
+}
+function genKey(tier) {
+  const rand = () => Math.random().toString(36).slice(2, 6).toUpperCase();
+  const pfx = tier === "enterprise" ? "ENT" : tier === "pro" ? "PRO" : "BSC";
+  return `EDLYN-${pfx}-${rand()}-${rand()}`;
+}
+function updateLicChip() {
+  const el = $("#licCount"); if (!el) return;
+  const n = getLic().filter(l => l.status === "aktif" || l.status === "trial").length;
+  el.textContent = n + " aktif";
+}
 
 /* ================= PAJAK INDONESIA ================= */
 const PTKP = { "TK/0": 54000000, "K/0": 63500000, "K/1": 68000000, "K/2": 72500000, "K/3": 77000000 };
@@ -152,8 +198,9 @@ function initGate() {
 }
 function showApp() {
   $("#gate").hidden = true; $("#app").hidden = false;
+  logAudit("🔐", "Konsol enterprise dibuka");
   tickClock(); setInterval(tickClock, 1000);
-  wireShell(); goMod("overview");
+  wireShell(); goMod("overview"); updateLicChip();
 }
 function tickClock() { const d = new Date(); $("#clock").textContent = d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("id-ID"); }
 function wireShell() {
@@ -161,10 +208,10 @@ function wireShell() {
   $("#menuBtn").addEventListener("click", () => $(".side").classList.toggle("open"));
 }
 const MOD_TITLES = {
-  overview: "Ringkasan Eksekutif", crm: "CRM — Pengguna", pt: "Laporan Perguruan Tinggi",
+  overview: "Ringkasan Eksekutif", license: "Lisensi & Langganan", crm: "CRM — Pengguna", pt: "Laporan Perguruan Tinggi",
   cms: "CMS — Materi & Soal", agents: "Multi-Agen AI", erp: "ERP — Operasi & Proyek",
   hrd: "HRD & Payroll", acc: "Accounting", tax: "Pajak Indonesia",
-  reports: "Pusat Laporan Enterprise", settings: "Pengaturan"
+  reports: "Pusat Laporan Enterprise", system: "Enterprise System Management", settings: "Pengaturan"
 };
 function goMod(mod) {
   $$("#sideNav a").forEach(a => a.classList.toggle("on", a.dataset.mod === mod));
@@ -175,25 +222,44 @@ function goMod(mod) {
 }
 const RENDER = {};
 
-/* ================= RINGKASAN ================= */
+/* ================= RINGKASAN (COMMAND CENTER) ================= */
 RENDER.overview = function () {
-  const users = getUsers(), pt = getPT(), tasks = getTasks();
+  const users = getUsers(), pt = getPT(), tasks = getTasks(), lic = getLic(), P = getPricing();
   const aktif = users.filter(u => u.aktif <= 1).length;
   const ipa = users.filter(u => u.jalur === "IPA").length;
   const moodAvg = users.reduce((a, u) => a + u.mood, 0) / (users.length || 1);
   const tuntas = tasks.filter(t => t.status === "selesai").length;
   const days = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
   const act = SEED.activity, maxA = Math.max(...act);
+  const proUsers = Math.round(P.users * P.conv / 100);
+  const lembaga = Math.max(0, Math.round(P.users * P.entRate / 100));
+  const mrr = proUsers * P.pro + lembaga * P.ent;
+  const licAktif = lic.filter(l => l.status === "aktif").length;
+  const licTrial = lic.filter(l => l.status === "trial").length;
+  const sehat = SEED.services.filter(s => !s.wa).length;
+  const fn = [
+    ["Pengguna terdaftar", P.users, P.users, ""],
+    ["Trial Pro aktif", Math.round(P.users * 0.25), P.users, "y"],
+    ["Berlangganan Pro", proUsers, P.users, "g"],
+    ["Lisensi Enterprise", lembaga, P.users, "g"]
+  ];
   $("#content").innerHTML = `
+  <div class="sec-cap">Metrik Utama</div>
   <div class="grid g4" style="margin-bottom:16px">
     <div class="kpi"><div class="k-label">Pengguna Terdaftar</div><div class="k-value">${fmtN(users.length)}</div><div class="k-delta">▲ ${aktif} aktif ≤1 hari</div></div>
     <div class="kpi green"><div class="k-label">Masuk Perguruan Tinggi</div><div class="k-value">${fmtN(pt.length)}</div><div class="k-delta">terekam sebagai tolok ukur</div></div>
     <div class="kpi amber"><div class="k-label">Rata-rata Mood Pengguna</div><div class="k-value">${moodAvg >= 0 ? "+" : ""}${moodAvg.toFixed(1)}</div><div class="k-delta">skala −4 … +4</div></div>
     <div class="kpi"><div class="k-label">Tugas Multi-Agen AI</div><div class="k-value">${tuntas}/${tasks.length}</div><div class="k-delta">tuntas · ${ipa} IPA / ${users.length - ipa} IPS</div></div>
   </div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi green"><div class="k-label">Lisensi Aktif</div><div class="k-value">${licAktif}</div><div class="k-delta">${licTrial} trial · ${lic.length} total kunci</div></div>
+    <div class="kpi amber"><div class="k-label">Estimasi MRR</div><div class="k-value" style="font-size:20px">${fmtIDR(mrr)}</div><div class="k-delta">proyeksi Pricing Lab</div></div>
+    <div class="kpi green"><div class="k-label">Layanan Sehat</div><div class="k-value">${sehat}/${SEED.services.length}</div><div class="k-delta">2 dalam pemantauan</div></div>
+    <div class="kpi"><div class="k-label">Uptime30 Hari</div><div class="k-value">99,7%</div><div class="k-delta">lokal · siap backend</div></div>
+  </div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card">
-      <h3>📈 Aktivitas Pengguna —7 Hari Terakhir</h3>
+      <h3>📈 Aktivitas Pengguna — 7 Hari Terakhir</h3>
       <div class="sub">Pengguna yang membuka aplikasi per hari</div>
       ${act.map((v, i) => `<div class="bar-row"><span class="bl">${days[i]}</span><span class="bt"><span class="bf" style="width:${(v / maxA) * 100}%"></span></span><span class="bv">${v}</span></div>`).join("")}
     </div>
@@ -205,14 +271,24 @@ RENDER.overview = function () {
       <div class="hint">Pilihan pengguna (jalur, kelas, kampus tujuan) tercatat di modul CRM &amp; Laporan Perguruan Tinggi — dipakai sebagai tolok ukur perbaikan aplikasi.</div>
     </div>
   </div>
-  <div class="card">
-    <h3>🧩 Kesehatan Modul Enterprise</h3>
-    <div class="sub">Semua sistem berjalan lokal &amp; siap disambungkan ke backend</div>
-    <div class="grid g3">
-      ${[["🏭", "ERP", "Operasi, PO & inventaris"], ["👥", "CRM", "Pengguna & segmentasi"], ["🧑‍💼", "HRD & Payroll", "Karyawan, gaji & PPh21"],
-        ["🧾", "Accounting", "Jurnal, laba-rugi & neraca"], ["📚", "CMS", "Materi, soal & e-book"], ["🤖", "Multi-Agen AI", "Antrean update konten"],
-        ["🇮🇩", "Pajak", "PPN, PPh21/23 & badan"], ["📈", "Laporan", "Ekspor CSV & cetak"], ["⚙️", "Pengaturan", "PIN & cadangan data"]]
-      .map(([i, n, d]) => `<div class="mod-tile"><span class="m-ico">${i}</span><div><b>${n}</b><small>${d}</small></div><span style="margin-left:auto"><span class="ok-dot"></span></span></div>`).join("")}
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card">
+      <h3>🎫 Funnel Konversi Lisensi (Animo)</h3>
+      <div class="sub">Dari pengguna gratis menuju berbayar — dasar keputusan harga</div>
+      <div class="funnel">
+        ${fn.map(([l, v, base, c]) => `<div class="fn-row"><span class="fn-lab">${l}</span><span class="fn-bar ${c}"><i style="width:${Math.max(4, (v / base) * 100)}%">${fmtN(v)}</i></span><span class="fn-val">${((v / base) * 100).toFixed(1)}%</span></div>`).join("")}
+      </div>
+      <div class="hint">Harga aktif: <b>Basic ${fmtIDR(P.basic)}</b> · <b>Pro ${fmtIDR(P.pro)}/bln</b> · <b>Enterprise ${fmtIDR(P.ent)}/bln</b> — ubah di modul 🎫 Lisensi &amp; Langganan.</div>
+    </div>
+    <div class="card">
+      <h3>🧩 Kesehatan Modul Enterprise</h3>
+      <div class="sub">Semua sistem berjalan lokal &amp; siap disambungkan ke backend</div>
+      <div class="grid g3">
+        ${[["🏭", "ERP", "Operasi, PO & inventaris"], ["👥", "CRM", "Pengguna & segmentasi"], ["🧑‍💼", "HRD & Payroll", "Karyawan, gaji & PPh21"],
+          ["🧾", "Accounting", "Jurnal, laba-rugi & neraca"], ["📚", "CMS", "Materi, soal & e-book"], ["🤖", "Multi-Agen AI", "Antrean update konten"],
+          ["🎫", "Lisensi", "Basic · Pro · Enterprise"], ["🇮🇩", "Pajak", "PPN, PPh21/23 & badan"], ["🛠️", "System", "Health, audit & cadangan"]]
+        .map(([i, n, d]) => `<div class="mod-tile"><span class="m-ico">${i}</span><div><b>${n}</b><small>${d}</small></div><span style="margin-left:auto"><span class="ok-dot"></span></span></div>`).join("")}
+      </div>
     </div>
   </div>`;
 };
@@ -814,6 +890,214 @@ RENDER.reports = function () {
   }));
 };
 
+/* ================= LISENSI & LANGGANAN (3 LEVEL) ================= */
+let licFilter = "Semua";
+const TIER_META = {
+  basic: { n: "BASIC", ico: "🌱", for: "Pelajar mandiri — coba gratis selamanya (freemium). Uji coba Pro14 hari otomatis." },
+  pro: { n: "PRO", ico: "⭐", for: "Siswa serius & keluarga — semua tryout, AI tanpa batas, laporan orang tua.", feat: true },
+  enterprise: { n: "ENTERPRISE", ico: "🏛️", for: "Bimbel, sekolah & lembaga kursus — lisensi massal, laporan pajak, console multi-agen." }
+};
+const MATRIX = [
+  ["Perangkat", "1", "2", "Tak terbatas"],
+  ["Tanya AI / hari", "10", "Tak terbatas", "Tak terbatas"],
+  ["Bank Soal (4.448)", "Terbatas", "Lengkap", "Lengkap + builder"],
+  ["Tryout2.500×5", "1 paket", "Semua paket", "Semua + tryout mandiri"],
+  ["E-book & Literasi", "3 judul", "426 buku", "+ white-label"],
+  ["Laporan Orang Tua", "no", "yes", "yes"],
+  ["Laporan Enterprise & Pajak", "no", "no", "yes"],
+  ["Console Multi-Agen AI", "no", "no", "yes"],
+  ["Manajemen Lisensi / Reseller", "no", "no", "yes"],
+  ["API & Integrasi", "no", "no", "yes"],
+  ["Dukungan", "Komunitas", "Prioritas", "Dedicated"]
+];
+RENDER.license = function () {
+  const P = getPricing(), lic = getLic();
+  const cnt = t => lic.filter(l => l.tier === t && (l.status === "aktif" || l.status === "trial")).length;
+  const tierCard = t => {
+    const m = TIER_META[t], price = t === "basic" ? P.basic : t === "pro" ? P.pro : P.ent;
+    const per = t === "basic" ? "gratis selamanya" : t === "pro" ? `/bulan · ${fmtIDR(P.proTahun)}/tahun` : `/bulan · ${fmtIDR(P.entTahun)}/tahun (≤100 siswa)`;
+    const feats = t === "basic"
+      ? ["Materi kelas X–XII", "AI pendamping10 tanya/hari", "1 tryout &3 e-book", "Uji coba Pro14 hari"]
+      : t === "pro"
+        ? ["Semua tanpa batas", "5 tryout2.500 soal", "426 e-book + trik", "Laporan orang tua (cetak/PDF)", "2 perangkat keluarga"]
+        : ["Semua fitur Pro", "Lisensi massal siswa", "Laporan enterprise + pajak", "Console multi-agen AI", "Reseller & white-label"];
+    return `<div class="tier-card ${m.feat ? "feat" : ""}">
+      <div class="tier-name">${m.ico} ${m.n}</div>
+      <div class="tier-for">${m.for}</div>
+      <div class="tier-price"><span class="old">${t === "pro" ? fmtIDR(99000) : t === "enterprise" ? fmtIDR(1250000) : ""}</span>${t === "basic" ? "Rp0" : fmtIDR(price)}<small>${per} · ${cnt(t)} lisensi aktif</small></div>
+      <ul class="tier-feats">${feats.map(f => `<li>${f}</li>`).join("")}</ul>
+      <div class="tier-act">
+        <input type="number" id="price-${t}" value="${price}" min="0" step="1000" title="Harga (Rp) — patokan pasar ID">
+        <button class="btn-primary btn-sm" data-savetier="${t}" title="Simpan harga & catat ke audit">Simpan</button>
+      </div>
+      <div class="tier-act"><button class="btn-ghost btn-sm" style="flex:1" data-gentier="${t}">🎫 Buat Kunci ${m.n}</button></div>
+    </div>`;
+  };
+  const list = lic.filter(l => licFilter === "Semua" || l.status === licFilter.toLowerCase());
+  const mrr = Math.round(P.users * P.conv / 100) * P.pro + Math.max(0, Math.round(P.users * P.entRate / 100)) * P.ent;
+  $("#content").innerHTML = `
+  <div class="sec-cap">Struktur Lisensi — Tiga Level</div>
+  <div class="tier-grid">${["basic", "pro", "enterprise"].map(tierCard).join("")}</div>
+  <div class="sec-cap">Matriks Hak Akses</div>
+  <div class="card" style="padding:0;overflow:auto">
+    <table class="matrix">
+      <thead><tr><th>Fitur</th><th>🌱 Basic</th><th>⭐ Pro</th><th>🏛️ Enterprise</th></tr></thead>
+      <tbody>${MATRIX.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="${c === "yes" ? "yes" : c === "no" ? "no" : "lim"}">${c === "yes" ? "✓" : c === "no" ? "✕" : c}</td>`).join("")}</tr>`).join("")}</tbody>
+    </table>
+  </div>
+  <div class="sec-cap">Kunci Lisensi</div>
+  <div class="card">
+    <div class="toolbar">
+      <div class="tabs">
+        ${["Semua", "Aktif", "Trial", "Kedaluwarsa", "Cabut"].map(s => `<button class="tab ${licFilter === s ? "on" : ""}" data-licseg="${s}">${s}</button>`).join("")}
+      </div>
+      <span class="spacer"></span>
+      <span class="sub" style="margin:0">${list.length} kunci ditampilkan</span>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>KUNCI</th><th>TIER</th><th>PEMILIK</th><th>TERBIT</th><th>BERLAKU S/D</th><th>STATUS</th><th></th></tr></thead>
+      <tbody>${list.map(l => `<tr>
+        <td><span class="key">${l.id}</span></td>
+        <td><span class="badge b-info">${TIER_META[l.tier].ico} ${TIER_META[l.tier].n}</span></td>
+        <td>${esc(l.pemilik)}</td><td class="num">${l.terbit}</td><td class="num">${l.berlaku}</td>
+        <td><span class="st st-${l.status}">${l.status.toUpperCase()}</span></td>
+        <td class="num">${l.status === "kedaluwarsa" || l.status === "cabut"
+          ? `<button class="btn-ghost btn-sm" data-licact="aktif" data-id="${l.id}">Aktifkan</button>`
+          : `<button class="btn-ghost btn-sm" data-licact="perpanjang" data-id="${l.id}">+30 hari</button> <button class="btn-danger" data-licact="cabut" data-id="${l.id}">Cabut</button>`}</td>
+      </tr>`).join("") || `<tr><td colspan="7" class="empty">Tidak ada kunci pada filter ini.</td></tr>`}</tbody>
+    </table>
+  </div>
+  <div class="sec-cap">Pricing Lab — Uji Harga terhadap Animo</div>
+  <div class="lab-grid">
+    <div class="card">
+      <h3>🎛️ Simulasi Pasar Surabaya / Jakarta</h3>
+      <div class="sub">Geser untuk melihat proyeksi pendapatan pada tingkat animo berbeda — patokan: ELearn99–249rb, RPLSmart150–700rb, Dibimbing99–449rb, Afisena149rb–2,99jt, Tenka B2B1,25–3,75jt/bln.</div>
+      <div class="slider-row"><label>Pengguna terdaftar</label><input type="range" id="labUsers" min="100" max="50000" step="100" value="${P.users}"><span class="sv" id="labUsersV">${fmtN(P.users)}</span></div>
+      <div class="slider-row"><label>Konversi ke Pro</label><input type="range" id="labConv" min="1" max="30" step="1" value="${P.conv}"><span class="sv" id="labConvV">${P.conv}%</span></div>
+      <div class="slider-row"><label>Lembaga (dari pengguna)</label><input type="range" id="labEnt" min="0" max="10" step="1" value="${P.entRate}"><span class="sv" id="labEntV">${P.entRate}%</span></div>
+      <div class="hint">Strategi “harga tumbuh mengikuti animo”: harga Pro dinaikkan bertahap tiap +500 pengguna (Rp39rb →49 →59rb) — urgency jujur yang membuktikan produk dicari. Ubah angka di kartu tier untuk menyimpan harga baru.</div>
+    </div>
+    <div class="mrr-box">
+      <div class="big" id="labMrr">${fmtIDR(mrr)}</div>
+      <div class="lbl">Estimasi Pendapatan Bulanan (MRR)</div>
+      <div class="arr">Tahunan (ARR): <b id="labArr">${fmtIDR(mrr * 12)}</b></div>
+      <div class="arr">Pelanggan Pro: <b id="labProU">${fmtN(Math.round(P.users * P.conv / 100))}</b> · Lembaga: <b id="labLem">${fmtN(Math.max(0, Math.round(P.users * P.entRate / 100)))}</b></div>
+      <div class="arr">ARPU: <b id="labArpu">${fmtIDR(mrr / Math.max(1, Math.round(P.users * P.conv / 100) + Math.max(1, Math.round(P.users * P.entRate / 100))))}</b>/bln</div>
+    </div>
+  </div>`;
+  /* ---- wiring ---- */
+  $$("#content [data-savetier]").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.savetier, v = Math.max(0, +$("#price-" + t).value || 0);
+    const P2 = getPricing();
+    if (t === "basic") P2.basic = v; else if (t === "pro") { P2.pro = v; P2.proTahun = v * 10; } else { P2.ent = v; P2.entTahun = v * 10; }
+    LS.set(K.pricing, P2);
+    logAudit("💰", `Harga ${TIER_META[t].n} diubah menjadi ${fmtIDR(v)}${t === "basic" ? "" : "/bln"}`);
+    toast("Harga tersimpan ✓"); RENDER.license();
+  }));
+  $$("#content [data-gentier]").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.gentier, id = genKey(t);
+    const lic2 = getLic();
+    const today = dayStr();
+    const exp = new Date(); exp.setDate(exp.getDate() + (t === "pro" ? 30 : 365));
+    lic2.unshift({ id, tier: t, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10), status: t === "basic" ? "aktif" : "trial" });
+    LS.set(K.lic, lic2);
+    logAudit("🎫", `Kunci ${id} (${TIER_META[t].n}) dibuat`);
+    toast("Kunci dibuat: " + id); updateLicChip(); RENDER.license();
+  }));
+  $$("#content [data-licseg]").forEach(b => b.addEventListener("click", () => { licFilter = b.dataset.licseg; RENDER.license(); }));
+  $$("#content [data-licact]").forEach(b => b.addEventListener("click", () => {
+    const lic2 = getLic(), l = lic2.find(x => x.id === b.dataset.id); if (!l) return;
+    if (b.dataset.licact === "cabut") { l.status = "cabut"; logAudit("⛔", `Kunci ${l.id} dicabut`); toast("Kunci dicabut"); }
+    else if (b.dataset.licact === "aktif") { l.status = "aktif"; const d = new Date(); d.setFullYear(d.getFullYear() + 1); l.berlaku = d.toISOString().slice(0, 10); logAudit("✅", `Kunci ${l.id} diaktifkan`); toast("Diaktifkan ✓"); }
+    else { const d = new Date(l.berlaku); d.setDate(d.getDate() + 30); l.berlaku = d.toISOString().slice(0, 10); if (l.status === "kedaluwarsa") l.status = "aktif"; logAudit("⏳", `Kunci ${l.id} diperpanjang ke ${l.berlaku}`); toast("Berlaku s/d " + l.berlaku); }
+    LS.set(K.lic, lic2); updateLicChip(); RENDER.license();
+  }));
+  const labUpdate = () => {
+    const users = +$("#labUsers").value, conv = +$("#labConv").value, er = +$("#labEnt").value;
+    const P2 = getPricing(); P2.users = users; P2.conv = conv; P2.entRate = er; LS.set(K.pricing, P2);
+    const proU = Math.round(users * conv / 100), lem = Math.round(users * er / 100);
+    const m = proU * P2.pro + lem * P2.ent;
+    $("#labUsersV").textContent = fmtN(users); $("#labConvV").textContent = conv + "%"; $("#labEntV").textContent = er + "%";
+    $("#labMrr").textContent = fmtIDR(m); $("#labArr").textContent = fmtIDR(m * 12);
+    $("#labProU").textContent = fmtN(proU); $("#labLem").textContent = fmtN(lem);
+    $("#labArpu").textContent = fmtIDR(m / Math.max(1, proU + Math.max(1, lem)));
+  };
+  ["labUsers", "labConv", "labEnt"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", labUpdate); });
+};
+
+/* ================= ENTERPRISE SYSTEM MANAGEMENT ================= */
+RENDER.system = function () {
+  const tasks = getTasks(), audit = getAudit();
+  let bytes = 0, entries = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.indexOf("edlyn_") === 0) { entries++; bytes += k.length + (localStorage.getItem(k) || "").length; }
+    }
+  } catch (e) {}
+  const kb = (bytes / 1024).toFixed(1);
+  const antre = tasks.filter(t => t.status !== "selesai").length;
+  const pinBawaan = (LS.get(K.pin, DEF_PIN) === DEF_PIN);
+  $("#content").innerHTML = `
+  <div class="sec-cap">Kesehatan Layanan</div>
+  <div class="card">
+    ${SEED.services.map(s => `<div class="health-row">
+      <span class="h-ico">${s.ico}</span>
+      <span class="h-t"><b>${s.n}</b><small>uptime ${s.up} · latensi ${s.lat}${s.wa ? " · dipantau" : ""}</small></span>
+      <span class="h-meter ${s.wa ? "wa" : ""}"><i style="width:${s.p}%"></i></span>
+      <span class="h-val">${s.p}%</span>
+      <span class="st ${s.wa ? "st-kadaluwarsa" : "st-aktif"}">${s.wa ? "WATCH" : "SEHAT"}</span>
+    </div>`).join("")}
+  </div>
+  <div class="sec-cap">Metrik Plattform</div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi"><div class="k-label">Penyimpanan Lokal</div><div class="k-value">${kb} KB</div><div class="k-delta">${fmtN(entries)} kunci data</div></div>
+    <div class="kpi amber"><div class="k-label">Antrean Job Agen</div><div class="k-value">${antre}</div><div class="k-delta">${tasks.length} total tugas</div></div>
+    <div class="kpi green"><div class="k-label">Versi Build</div><div class="k-value" style="font-size:20px">v2026.12</div><div class="k-delta">patch11 · commit lokal</div></div>
+    <div class="kpi green"><div class="k-label">Keamanan Sesi</div><div class="k-value" style="font-size:20px">PIN Aktif</div><div class="k-delta">${pinBawaan ? "masih PIN bawaan — ganti!" : "PIN sudah diubah ✓"}</div></div>
+  </div>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card">
+      <h3>⚙️ Antrean Job Multi-Agen</h3>
+      <div class="sub">Tugas update materi/soal yang sedang berjalan</div>
+      <table class="tbl">
+        <thead><tr><th>TUGAS</th><th>AGEN</th><th>STATUS</th></tr></thead>
+        <tbody>${tasks.slice(0, 6).map(t => `<tr><td>${esc(t.objek || t.nama || t.id)}</td><td>${esc(t.agen || "auto")}</td><td><span class="st ${t.status === "selesai" ? "st-aktif" : t.status === "proses" ? "st-trial" : "st-kadaluwarsa"}">${String(t.status || "antre").toUpperCase()}</span></td></tr>`).join("")}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>🛡️ Keamanan &amp; Cadangan</h3>
+      <div class="sub">Kontrol akses konsol dan perlindungan data</div>
+      <div class="audit-list">
+        <div class="audit-item"><span class="a-i">🔐</span><span class="a-t">Autentikasi</span><span>PIN2 tahap · sesi tersimpan lokal · percobaan gagal tercatat</span></div>
+        <div class="audit-item"><span class="a-i">💾</span><span class="a-t">Cadangan</span><span>Ekspor JSON seluruh data konsol (klik tombol di bawah)</span></div>
+        <div class="audit-item"><span class="a-i">🌍</span><span class="a-t">Privasi</span><span>Semua data berada di perangkat — tidak dikirim ke server</span></div>
+      </div>
+      <div class="toolbar" style="margin-top:12px">
+        <button class="btn-primary btn-sm" id="sysBackup">💾 Unduh Cadangan</button>
+        <button class="btn-ghost btn-sm" id="sysAuditClear">Bersihkan Jejak Audit</button>
+      </div>
+    </div>
+  </div>
+  <div class="sec-cap">Jejak Audit (Audit Trail)</div>
+  <div class="card">
+    <div class="audit-list" id="auditList">
+      ${audit.slice(0, 14).map(a => `<div class="audit-item"><span class="a-t">${esc(a.t)}</span><span class="a-i">${a.i}</span><span>${esc(a.k)} <b>· ${esc(a.a)}</b></span></div>`).join("") || `<div class="empty">Belum ada aktivitas.</div>`}
+    </div>
+  </div>`;
+  $("#sysBackup").addEventListener("click", () => {
+    const d = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf("edlyn_admin_") === 0) d[k] = JSON.parse(localStorage.getItem(k)); } } catch (e) {}
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }));
+    a.download = "edlyn-cadangan-konsol-" + dayStr() + ".json"; a.click();
+    logAudit("💾", "Cadangan konsol diunduh"); toast("Cadangan diunduh ✓");
+  });
+  $("#sysAuditClear").addEventListener("click", () => {
+    LS.set(K.audit, []); logAudit("🧹", "Jejak audit dibersihkan"); RENDER.system(); toast("Audit dibersihkan");
+  });
+};
+
 /* ================= PENGATURAN ================= */
 RENDER.settings = function () {
   $("#content").innerHTML = `
@@ -871,7 +1155,7 @@ RENDER.settings = function () {
   });
   $("#resetAll").addEventListener("click", () => {
     if (!confirm("Kembalikan semua data admin ke contoh bawaan?")) return;
-    [K.users, K.pt, K.tasks, K.hrd, K.journal, K.po, K.inv].forEach(k => localStorage.removeItem(k));
+    [K.users, K.pt, K.tasks, K.hrd, K.journal, K.po, K.inv, K.lic, K.pricing, K.audit].forEach(k => localStorage.removeItem(k));
     toast("Data contoh dipulihkan"); goMod("overview");
   });
 };

@@ -3,68 +3,85 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Edlyn — Enterprise System Management (Admin)</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Edlyn Enterprise — System Management Console</title>
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
 
-<!-- ===== GERBANG PIN ===== -->
+<!-- ================= GERBANG PIN ================= -->
 <div id="gate" class="gate">
   <div class="gate-card">
-    <div class="gate-logo">🛠️</div>
-    <h1>Edlyn Enterprise System Management</h1>
-    <p class="gate-sub">Panel Pengembang — ERP · CRM · HRD &amp; Payroll · Accounting · CMS · Multi-Agen AI</p>
-    <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN akses (bawaan: edlyn2026)" maxlength="32">
-    <button id="pinBtn" class="btn-primary">Masuk Panel</button>
+    <div class="gate-logo">🔐</div>
+    <h1>EDLYN ENTERPRISE CONSOLE</h1>
+    <div class="gate-sub">Enterprise System Management — ERP · CRM · HRD · Accounting · CMS · Multi-Agen AI · Lisensi</div>
     <div id="pinErr" class="gate-err" hidden>PIN salah — coba lagi.</div>
-    <p class="gate-hint">Ubah PIN di menu Pengaturan setelah masuk. Data tersimpan lokal di perangkat ini.</p>
+    <input type="password" id="pinInput" placeholder="Masukkan PIN akses" autocomplete="off">
+    <button class="btn-primary" id="pinBtn">Buka Konsol</button>
+    <div class="gate-hint">PIN bawaan: <b>edlyn2026</b> — ganti di menu Pengaturan.</div>
   </div>
 </div>
 
-<!-- ===== APLIKASI ===== -->
+<!-- ================= APLIKASI ================= -->
 <div id="app" class="shell" hidden>
+
   <aside class="side">
     <div class="side-brand">
-      <span class="sb-mark">E</span>
-      <div><b>EDLYN</b><small>Enterprise System</small></div>
+      <div class="sb-mark">E</div>
+      <div><b>EDLYN</b><small>Enterprise Console</small></div>
     </div>
-    <nav id="sideNav" class="side-nav">
-      <div class="nav-cap">Utama</div>
-      <a data-mod="overview" class="on">📊 Ringkasan Eksekutif</a>
-      <div class="nav-cap">Pelanggan &amp; Dampak</div>
-      <a data-mod="crm">👥 CRM — Pengguna</a>
-      <a data-mod="pt">🎓 Laporan Perguruan Tinggi</a>
-      <div class="nav-cap">Konten &amp; Kecerdasan</div>
-      <a data-mod="cms">📚 CMS — Materi &amp; Soal</a>
-      <a data-mod="agents">🤖 Multi-Agen AI</a>
-      <div class="nav-cap">Operasi Perusahaan</div>
-      <a data-mod="erp">🏭 ERP — Operasi &amp; Proyek</a>
-      <a data-mod="hrd">🧑‍💼 HRD &amp; Payroll</a>
-      <a data-mod="acc">🧾 Accounting</a>
-      <a data-mod="tax">🇮🇩 Pajak Indonesia</a>
-      <div class="nav-cap">Pelaporan</div>
-      <a data-mod="reports">📈 Pusat Laporan Enterprise</a>
-      <a data-mod="settings">⚙️ Pengaturan</a>
+
+    <nav class="side-nav" id="sideNav">
+      <div class="nav-cap">Command Center</div>
+      <a href="#" data-mod="overview" class="on">🧭 Ringkasan Eksekutif</a>
+
+      <div class="nav-cap">Lisensi &amp; Pelanggan</div>
+      <a href="#" data-mod="license">🎫 Lisensi &amp; Langganan</a>
+      <a href="#" data-mod="crm">👥 Pengguna (CRM)</a>
+      <a href="#" data-mod="pt">🎓 Perguruan Tinggi</a>
+
+      <div class="nav-cap">Operasi</div>
+      <a href="#" data-mod="agents">🤖 Multi-Agen AI</a>
+      <a href="#" data-mod="cms">📚 Konten (CMS)</a>
+
+      <div class="nav-cap">Bisnis</div>
+      <a href="#" data-mod="erp">📦 ERP — Operasi</a>
+      <a href="#" data-mod="hrd">🧑‍💼 HRD &amp; Payroll</a>
+      <a href="#" data-mod="acc">📒 Accounting</a>
+
+      <div class="nav-cap">Kepatuhan</div>
+      <a href="#" data-mod="tax">🇮🇩 Pajak Indonesia</a>
+      <a href="#" data-mod="reports">📊 Pusat Laporan</a>
+
+      <div class="nav-cap">Sistem</div>
+      <a href="#" data-mod="system">🛠️ System Management</a>
+      <a href="#" data-mod="settings">⚙️ Pengaturan</a>
     </nav>
-    <div class="side-foot">v1.0 · lokal-first<br>© Edlyn DG Course</div>
+
+    <div class="side-foot">
+      <div class="sf-line"><span class="ok-dot"></span> Build v1.0 · lokal</div>
+      <div class="sf-line">v2026.12 · patch11</div>
+    </div>
   </aside>
 
-  <main class="main">
+  <div class="main">
     <header class="topbar">
-      <button id="menuBtn" class="tb-menu">☰</button>
-      <h2 id="modTitle">Ringkasan Eksekutif</h2>
+      <button class="tb-menu" id="menuBtn">☰</button>
+      <div id="modTitle" class="tb-title">Ringkasan Eksekutif</div>
       <div class="tb-right">
-        <span id="clock" class="tb-clock"></span>
-        <span class="tb-chip">🛠️ Pengembang</span>
+        <span class="tb-chip tb-env" title="Lingkungan">● PRODUCTION</span>
+        <span class="tb-chip tb-health" title="Status sistem"><span class="ok-dot"></span> Sistem Sehat</span>
+        <span class="tb-chip tb-lic" title="Lisensi aktif">🎫 <b id="licCount">—</b></span>
+        <span class="tb-chip" id="clock">—</span>
       </div>
     </header>
-    <div id="content" class="content"><!-- render oleh admin.js --></div>
-  </main>
+
+    <div class="content" id="content"></div>
+  </div>
 </div>
 
-<!-- area cetak khusus -->
+<div id="toast" class="toast" hidden></div>
 <div id="printArea" class="print-area"></div>
-
 <script src="admin.js"></script>
 </body>
 </html>

@@ -2,6 +2,32 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.3.0] - 2026-12-20
+
+### Diurutkan & Adaptif
+- Urutan sidebar: **Beranda → Kelas X–XII → E-Book & Literasi → Bank Soal → Tryout & Simulasi**; tombol **🎵 Musik Belajar** disisipkan tepat di bawah **Diary Harian**.
+- Adaptif HP Android: cegah overflow horizontal (grid `minmax(0,1fr)`), sidebar off-canvas z-index di atas chat dock, panel musik di atas sidebar.
+
+### Lisensi Aplikasi Siswa ↔ Dashboard Admin
+- Gerbang **aktivasi first-run** di aplikasi siswa (format `EDLYN-PRO-XXXX-XXXX`, validasi checksum offline).
+- Tombol **minta lisensi via WhatsApp +62 851-3652-2392**.
+- Generator kunci admin memakai algoritma sama (`lickey.js`) — kunci admin langsung membuka aplikasi siswa.
+
+### CRM + Laporan Perkembangan → Aplikasi Orang Tua
+- Formulir Tambah Pengguna: kolom **Nama Orang Tua/Wali, Hubungan, No. WA, Kirim laporan** (tersimpan lokal + Supabase `reg_users`).
+- Menu **📈 Laporan Perkembangan Siswa**: pilihan kirim **1 minggu / 2 minggu / 1 bulan**, generate **otomatis Multi-Agen AI** (5 agen) saat jatuh tempo, riwayat + kirim WA ortu.
+- Tabel Supabase **`laporan_ortu`** (RLS anon) — Aplikasi Orang Tua menarik laporan lewat tab **📈 Laporan Siswa**.
+
+### Senada & Paket Rilis
+- Aplikasi Orang Tua bertema **senada** aplikasi siswa (navy `#0d1630` + grad `#2a9bd8→#4fb3e0`, Segoe UI).
+- Paket offline: **Edlyn DG Course Windows+APK**, **APK Orang Tua v1.1**, **Dashboard Admin Windows** (installer `.bat` + server lokal Go).
+
+## [1.2.0] - 2026-12-20
+
+### Musik Instrumen (Music Lab v3)
+- **12 trek rekaman instrumen asli** (piano kafe, biola, harpa, sungai, folk, swing) — CC BY / CC BY-SA, kredit di panel + README + footer.
+- Gelombang Alpha/Theta/Delta tetap sangat samar di bawah trek; auto-duck saat TTS; volume nyaman30%.
+
 ## [1.1.0] - 2026-12-20
 
 ### Ditambahkan

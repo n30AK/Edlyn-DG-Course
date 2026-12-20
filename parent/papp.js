@@ -180,6 +180,7 @@ $("#tabs").addEventListener("click", e => {
   $$(".view").forEach(v => v.hidden = v.id !== "v-" + b.dataset.v);
   if (b.dataset.v === "ana") renderAnalisa();
   if (b.dataset.v === "lap") renderLap();
+  if (b.dataset.v === "siswa") renderSiswa();
   if (b.dataset.v === "data") renderData();
 });
 $("#lapSeg").addEventListener("click", e => {
@@ -227,6 +228,53 @@ function renderData() {
     <tr><td>${NAMEKEY}</td><td>${esc(childName())}</td></tr></table>
     <p class="muted" style="margin-top:10px">Semua data tidak pernah dikirim ke server — hanya dibaca lokal untuk laporan ini.</p>`;
 }
+
+/* ===== LAPORAN SISWA — tarik dari Dashboard Admin (Supabase laporan_ortu) ===== */
+const SB_URL = "https://qqznhuykohbcstbwhdof.supabase.co", SB_KEY = "sb_publishable_0x3H6nc2yI5Rjdcnho6BHA_rIhOPpOq";
+const LAPC = "edlyn_lap_cache_v1", MAILEM = "edlyn_lap_email_v1";
+function renderSiswa() {
+  const inp = $("#siswaEmail"); if (inp && !inp.value) inp.value = ls(MAILEM, "");
+  const email = (inp && inp.value.trim()) || ls(MAILEM, "");
+  const cache = ls(LAPC, { email: "", rows: [] });
+  const rows = cache.email === email ? cache.rows : [];
+  $("#siswaStat").innerHTML = email
+    ? `Menampilkan laporan untuk <b>${esc(email)}</b> · ${rows.length} laporan tersimpan${navigator.onLine ? "" : " · <i>offline — memakai cache</i>"}`
+    : `Masukkan email siswa yang terdaftar di aplikasi — laporan Multi-Agen AI akan ditarik dari dashboard admin.`;
+  $("#siswaList").innerHTML = rows.length ? rows.map(renderLapItem).join("") :
+    `<div class="card hint">Belum ada laporan untuk email ini. Laporan muncul otomatis setelah dashboard admin mengirimkannya (jadwal1/2/4 minggu).</div>`;
+}
+function renderLapItem(l) {
+  const isi = l.isi || {};
+  const ag = (isi.agents || []).map(a => `<div class="agent"><i>${a.ico || "🤖"}</i><div><b>${esc(a.nama || "")}</b><span>${esc(a.isi || "")}</span></div></div>`).join("");
+  return `<div class="lap-item">
+    <h4>📈 ${esc(l.judul || "Laporan Perkembangan")} <span class="lap-badge">${esc(l.periode || "")}</span>${isi.skor ? `<span class="lap-skor">Skor ${isi.skor}/100</span>` : ""}</h4>
+    <div class="lap-meta">Dikirim  ${new Date(l.dibuat || Date.now()).toLocaleString("id-ID")} · Multi-Agen AI (${(isi.agents || []).length} agen)</div>
+    ${isi.ringkasan ? `<div class="lap-ring">💬 ${esc(isi.ringkasan)}</div>` : ""}
+    ${ag}
+  </div>`;
+}
+async function tarikLaporan() {
+  const email = ($("#siswaEmail").value || "").trim();
+  if (!email) return toastLocal("Masukkan email siswa dulu");
+  ls(MAILEM, email); try { localStorage.setItem(MAILEM, JSON.stringify(email)); } catch (e) {}
+  $("#siswaStat").textContent = "⏳ Menarik laporan dari dashboard admin…";
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/laporan_ortu?email=eq.${encodeURIComponent(email)}&order=dibuat.desc&limit=12`, {
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const rows = await r.json();
+    try { localStorage.setItem(LAPC, JSON.stringify({ email, rows })); } catch (e) {}
+    renderSiswa();
+    toastLocal(rows.length ? rows.length + " laporan ditarik ✓" : "Belum ada laporan untuk email ini");
+  } catch (e) {
+    renderSiswa();
+    toastLocal("Gagal menarik (jaringan?) — menampilkan cache bila ada");
+  }
+}
+$("#siswaTarik").addEventListener("click", tarikLaporan);
+$("#siswaEmail").addEventListener("keydown", e => { if (e.key === "Enter") tarikLaporan(); });
+renderSiswa();
 
 /* ===== SW + BOOT ===== */
 if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(() => {}); }

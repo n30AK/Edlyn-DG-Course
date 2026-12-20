@@ -178,11 +178,11 @@
 
   /* ── UI widget ── */
   const CSS = `
-#musicFab{position:fixed;left:18px;bottom:18px;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#2a9bd8,#4fb3e0);color:#fff;border:none;font-size:20px;cursor:pointer;box-shadow:0 8px 22px rgba(42,155,216,.4);z-index:70;display:grid;place-items:center;transition:.2s;position:fixed}
+#musicFab{position:relative;width:100%;border-radius:12px;background:linear-gradient(135deg,#2a9bd8,#4fb3e0);color:#fff;border:none;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 6px16px rgba(42,155,216,.35);z-index:5;display:flex;align-items:center;gap:9px;padding:10px 12px;margin-top:7px;transition:.2s;font-family:inherit;letter-spacing:.2px}
 #musicFab:hover{transform:scale(1.06)}
 #musicFab.playing::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(42,155,216,.55);animation:musPulse1.6s ease-out infinite}
 @keyframes musPulse{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.35);opacity:0}}
-#musicPanel{position:fixed;left:18px;bottom:76px;width:284px;max-height:70vh;overflow:auto;background:#fff;border:1px solid #e4edf6;border-radius:16px;box-shadow:0 18px 44px rgba(30,64,110,.22);z-index:71;padding:14px;display:none}
+#musicPanel{position:fixed;left:18px;bottom:22px;width:284px;max-height:70vh;overflow:auto;background:#fff;border:1px solid #e4edf6;border-radius:16px;box-shadow:0 18px 44px rgba(30,64,110,.22);z-index:95;padding:14px;display:none}
 #musicPanel.open{display:block}
 #musicPanel h4{font-size:13.5px;font-weight:800;color:#1e2a3f;margin:2px 0 8px;display:flex;justify-content:space-between;align-items:center}
 .mus-mood{font-size:11px;font-weight:800;color:#64748f;text-transform:uppercase;letter-spacing:.6px;margin:10px 0 5px}
@@ -207,8 +207,10 @@
     const style = document.createElement("style"); style.textContent = CSS; document.head.appendChild(style);
     const fab = document.createElement("button");
     fab.id = "musicFab"; fab.title = "Musik belajar"; fab.setAttribute("aria-label", "Musik belajar");
-    fab.textContent = "🎵";
-    document.body.appendChild(fab);
+    fab.textContent = "🎵 Musik Belajar";
+    const diary = document.querySelector('.nav-item[data-view="diary"]');
+    if (diary && diary.parentNode) diary.insertAdjacentElement("afterend", fab);
+    else document.body.appendChild(fab);
     const panel = document.createElement("div");
     panel.id = "musicPanel";
     let html = `<h4>🎵 Musik Belajar <button id="musicClose" style="border:none;background:none;font-size:16px;cursor:pointer">×</button></h4>`;

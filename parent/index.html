@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#1b2a4a">
+<meta name="theme-color" content="#0d1630">
 <title>Edlyn — Laporan Orang Tua</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="pstyle.css">
@@ -26,6 +26,7 @@
   <button class="on" data-v="ring">🏠 Ringkasan</button>
   <button data-v="lap">📋 Laporan</button>
   <button data-v="ana">🧠 Analisa Perkembangan</button>
+  <button data-v="siswa">📈 Laporan Siswa</button>
   <button data-v="data">🗄️ Data &amp; Sumber</button>
 </nav>
 
@@ -70,6 +71,20 @@
     <div class="hint">Analisa dibangun dari data yang tersedia di perangkat (diary, catatan, topik, mood). Untuk pengukuran lebih dalam (konseling), tetap lakukan dialog langsung dengan anak.</div>
   </section>
 
+  <!-- LAPORAN SISWA (integrasi dashboard admin) -->
+  <section id="v-siswa" class="view" hidden>
+    <div class="card">
+      <h3>📈 Laporan Perkembangan Siswa</h3>
+      <div class="sub">Dikirim otomatis oleh Multi-Agen AI dari Dashboard Admin (jadwal1/2/4 minggu). Tarik dengan email/ID siswa terdaftar.</div>
+      <div class="toolbar">
+        <input id="siswaEmail" class="inp" placeholder="email siswa (contoh: zahra@uji.id)" style="flex:1;min-width:220px">
+        <button id="siswaTarik" class="b-gold">🔄 Tarik Laporan</button>
+      </div>
+      <div id="siswaStat" class="sub"></div>
+    </div>
+    <div id="siswaList"></div>
+  </section>
+
   <!-- DATA -->
   <section id="v-data" class="view" hidden>
     <div class="card">
@@ -89,7 +104,7 @@
   </section>
 </main>
 
-<footer>Edlyn DG Course · data tersimpan lokal · aplikasi orang tua (PWA — pasang dari menu browser: “Tambahkan ke layar utama”) · v1.0</footer>
+<footer>Edlyn DG Course · data tersimpan lokal · aplikasi orang tua (PWA — pasang dari menu browser: “Tambahkan ke layar utama”) · v1.1</footer>
 <script src="papp.js"></script>
 </body>
 </html>

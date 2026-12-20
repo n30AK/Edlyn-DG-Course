@@ -111,14 +111,14 @@ const SEED = {
      Dibimbing99–449rb, Afisena149rb–2,999jt, Tenka B2B1,25–3,75jt/bln, SAE Rp3.500/siswa) ---- */
   pricing: { basic: 0, pro: 59000, proTahun: 590000, ent: 750000, entTahun: 7500000, users: 1240, conv: 6, entRate: 1 },
   lic: [
-    { id: "EDLYN-BSC-7K2M-9QX4", tier: "basic", pemilik: "Alya Rahmadani", terbit: "2026-11-02", berlaku: "2027-11-02", status: "aktif" },
-    { id: "EDLYN-PRO-3F8A-J2N7", tier: "pro", pemilik: "Budi Santoso", terbit: "2026-11-15", berlaku: "2026-12-15", status: "aktif" },
-    { id: "EDLYN-PRO-9WQZ-4LM2", tier: "pro", pemilik: "Citra Lestari", terbit: "2026-12-01", berlaku: "2027-01-01", status: "trial" },
-    { id: "EDLYN-ENT-K5R8-TX3B", tier: "enterprise", pemilik: "Bimbel Cerdas Surabaya", terbit: "2026-10-20", berlaku: "2027-10-20", status: "aktif" },
-    { id: "EDLYN-ENT-P2V6-HN9C", tier: "enterprise", pemilik: "SMA Harapan Jakarta", terbit: "2026-09-01", berlaku: "2026-12-01", status: "kedaluwarsa" },
-    { id: "EDLYN-PRO-M8D3-RY5K", tier: "pro", pemilik: "Dimas Prakoso", terbit: "2026-11-28", berlaku: "2026-12-28", status: "aktif" },
-    { id: "EDLYN-BSC-X4N7-WQ1Z", tier: "basic", pemilik: "Siti Marlina", terbit: "2026-12-10", berlaku: "2027-12-10", status: "trial" },
-    { id: "EDLYN-PRO-J6C9-BF2V", tier: "pro", pemilik: "Kursus Nusa Mulia", terbit: "2026-08-15", berlaku: "2026-11-15", status: "cabut" }
+    { id: "EDLYN-BSC-TX4X-QAAQ", tier: "basic", pemilik: "Alya Rahmadani", terbit: "2026-11-02", berlaku: "2027-11-02", status: "aktif" },
+    { id: "EDLYN-PRO-345J-CAP2", tier: "pro", pemilik: "Budi Santoso", terbit: "2026-11-15", berlaku: "2026-12-15", status: "aktif" },
+    { id: "EDLYN-PRO-SQGB-QRAY", tier: "pro", pemilik: "Citra Lestari", terbit: "2026-12-01", berlaku: "2027-01-01", status: "trial" },
+    { id: "EDLYN-ENT-QNTY-ADVC", tier: "enterprise", pemilik: "Bimbel Cerdas Surabaya", terbit: "2026-10-20", berlaku: "2027-10-20", status: "aktif" },
+    { id: "EDLYN-ENT-UV3H-PAJJ", tier: "enterprise", pemilik: "SMA Harapan Jakarta", terbit: "2026-09-01", berlaku: "2026-12-01", status: "kedaluwarsa" },
+    { id: "EDLYN-PRO-MAFJ-USEQ", tier: "pro", pemilik: "Dimas Prakoso", terbit: "2026-11-28", berlaku: "2026-12-28", status: "aktif" },
+    { id: "EDLYN-BSC-B6UV-2WFH", tier: "basic", pemilik: "Siti Marlina", terbit: "2026-12-10", berlaku: "2027-12-10", status: "trial" },
+    { id: "EDLYN-PRO-TYJT-XHXK", tier: "pro", pemilik: "Kursus Nusa Mulia", terbit: "2026-08-15", berlaku: "2026-11-15", status: "cabut" }
   ],
   services: [
     { ico: "🌐", n: "Web Console & Aplikasi Siswa", up: "99,9%", lat: "42 ms", p: 99 },
@@ -175,6 +175,8 @@ function logAudit(i, k) {
   LS.set(K.audit, a.slice(0, 60));
 }
 function genKey(tier) {
+  /* kunci checksum — divalidasi offline aplikasi siswa (lickey.js) */
+  if (window.EdlynLic) return EdlynLic.gen(tier);
   const rand = () => Math.random().toString(36).slice(2, 6).toUpperCase();
   const pfx = tier === "enterprise" ? "ENT" : tier === "pro" ? "PRO" : "BSC";
   return `EDLYN-${pfx}-${rand()}-${rand()}`;
@@ -227,7 +229,8 @@ const MOD_TITLES = {
   overview: "Ringkasan Eksekutif", license: "Lisensi & Langganan", crm: "CRM — Pengguna", pt: "Laporan Perguruan Tinggi",
   cms: "CMS — Materi & Soal", agents: "Multi-Agen AI", erp: "ERP — Operasi & Proyek",
   hrd: "HRD & Payroll", acc: "Accounting", tax: "Pajak Indonesia",
-  reports: "Pusat Laporan Enterprise", system: "Enterprise System Management", settings: "Pengaturan"
+  reports: "Pusat Laporan Enterprise", laporanortu: "Laporan Perkembangan Siswa → Orang Tua",
+  system: "Enterprise System Management", settings: "Pengaturan"
 };
 function goMod(mod) {
   $$("#sideNav a").forEach(a => a.classList.toggle("on", a.dataset.mod === mod));
@@ -366,14 +369,15 @@ RENDER.crm = function () {
     <button class="btn-ghost btn-sm" id="crmCsv">⬇️ CSV</button>
   </div>
   <div class="card" style="padding:6px 8px">
-    <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Jalur</th><th>Kelas</th><th>Kampus Tujuan</th><th>Kota</th><th>Terakhir aktif</th><th>Mood</th><th>Sumber</th><th></th></tr></thead>
+    <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Jalur</th><th>Kelas</th><th>Kampus Tujuan</th><th>Kota</th><th>Terakhir aktif</th><th>Mood</th><th>Sumber</th><th>Orang Tua</th><th></th></tr></thead>
     <tbody>${seg.map(u => `<tr>
       <td>${u.id}</td><td><b>${esc(u.nama)}</b></td><td>${esc(u.email || "—")}</td>
       <td><span class="badge ${u.jalur === "IPA" ? "b-run" : "b-ok"}">${u.jalur}</span></td>
       <td>${u.kelas}</td><td>${esc(u.pt)}</td><td>${esc(u.kota)}</td>
       <td>${u.aktif === 0 ? "hari ini" : u.aktif + " hari lalu"}</td>
       <td>${u.mood >= 0 ? "+" : ""}${u.mood.toFixed(1)}</td><td>${u.sumber}</td>
-      <td><button class="btn-danger" data-del="${u.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="11" class="empty">Tidak ada pengguna yang cocok.</td></tr>`}
+      <td>${esc(u.ortu_nama || "—")}${u.ortu_wa ? `<br><small style="color:#64748f">${esc(u.ortu_wa)}</small>` : ""}</td>
+      <td><button class="btn-danger" data-del="${u.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="12" class="empty">Tidak ada pengguna yang cocok.</td></tr>`}
     </tbody></table>
   </div>
   <div class="hint">CRM memantau pilihan pengguna (jalur, kelas, kampus tujuan) — bahan tolok ukur pengembangan aplikasi. Tambah pengguna lewat tab <b>Tambah Pengguna</b>; laporan lengkap di tab <b>Laporan</b>.</div>`;
@@ -400,6 +404,15 @@ RENDER.crm = function () {
         <div class="fld"><label>Asal sekolah</label><input id="cSekolah" placeholder="SMA Negeri1 …"></div>
         <div class="fld"><label>Catatan</label><input id="cCatatan" placeholder="opsional — minat, beasiswa, dsb"></div>
       </div>
+      <div class="form-row" style="border-top:1px dashed #e4edf6;margin-top:12px;padding-top:12px">
+        <div class="fld" style="flex:1.5"><label>👤 Nama Orang Tua / Wali *</label><input id="cOrtu" placeholder="Budi Santoso"></div>
+        <div class="fld"><label>Hubungan</label><select id="cOrtuHub"><option>Ayah</option><option>Ibu</option><option>Wali</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>📱 No. WA Orang Tua</label><input id="cOrtuWa" placeholder="6281234567890"></div>
+        <div class="fld"><label>📨 Laporan perkembangan</label><select id="cOrtuLapor"><option value="1">Ya — kirim otomatis</option><option value="0">Tidak</option></select></div>
+      </div>
+      <div class="hint" style="margin-top:6px">Data orang tua dipakai integrasi <b>Aplikasi Orang Tua</b> — hasil belajar Multi-Agen AI dikirim sesuai jadwal (1/2/4 minggu).</div>
       <button class="btn-primary" id="cSave">Simpan Pengguna</button>
       <div id="cMsg" class="hint" style="margin-top:10px">Kolom bertanda * wajib diisi.</div>
     </div>
@@ -475,16 +488,25 @@ RENDER.crm = function () {
   if (cs) cs.addEventListener("click", () => {
     const nama = $("#cNama").value.trim(), email = $("#cEmail").value.trim();
     if (nama.length < 2) return toast("Nama wajib diisi (min.2 huruf)");
+    const ortu = $("#cOrtu").value.trim();
+    if (!ortu) return toast("Nama orang tua / wali wajib diisi");
     const all = getUsers();
     all.push({
       id: "U-" + (1000 + all.length + 1), nama, email, kelas: $("#cKelas").value, jalur: $("#cJalur").value,
       pt: $("#cPt").value.trim() || "—", kota: $("#cKota").value.trim() || "—", aktif: 0, mood: 0,
-      sumber: $("#cSumber").value, daftar: dayStr(), sekolah: $("#cSekolah").value.trim(), catatan: $("#cCatatan").value.trim()
+      sumber: $("#cSumber").value, daftar: dayStr(), sekolah: $("#cSekolah").value.trim(), catatan: $("#cCatatan").value.trim(),
+      ortu_nama: ortu, ortu_hub: $("#cOrtuHub").value, ortu_wa: $("#cOrtuWa").value.trim(), ortu_lapor: $("#cOrtuLapor").value === "1"
     });
+    if (email) {
+      fetch(SB_URL + "/rest/v1/reg_users?email=eq." + encodeURIComponent(email), {
+        method: "PATCH", headers: Object.assign({}, sbHeaders, { Prefer: "return=minimal" }),
+        body: JSON.stringify({ ortu_nama: ortu, ortu_hub: $("#cOrtuHub").value, ortu_wa: $("#cOrtuWa").value.trim(), ortu_lapor: $("#cOrtuLapor").value === "1" })
+      }).catch(() => {});
+    }
     LS.set(K.users, all);
     logAudit("👥", `Pengguna baru: ${nama} (${$("#cJalur").value})`);
     toast("Pengguna ditambahkan ✓"); $("#cMsg").innerHTML = `<b>✓ ${esc(nama)}</b> tersimpan — lihat di tab Daftar Pengguna.`;
-    ["cNama", "cEmail", "cPt", "cKota", "cSekolah", "cCatatan"].forEach(i => $("#" + i).value = "");
+    ["cNama", "cEmail", "cPt", "cKota", "cSekolah", "cCatatan", "cOrtu", "cOrtuWa"].forEach(i => $("#" + i).value = "");
   });
   $$("#content [data-del]").forEach(b => b.addEventListener("click", () => {
     if (!confirm("Hapus pengguna " + b.dataset.del + "?")) return;
@@ -494,8 +516,8 @@ RENDER.crm = function () {
   }));
 };
 function csvCRM(users) {
-  return [["ID", "Nama", "Email", "Jalur", "Kelas", "Kampus Tujuan", "Kota", "Aktif(hari)", "Mood", "Sumber", "Daftar"],
-    ...users.map(u => [u.id, u.nama, u.email || "", u.jalur, u.kelas, u.pt, u.kota, u.aktif, u.mood, u.sumber, u.daftar])];
+  return [["ID", "Nama", "Email", "Jalur", "Kelas", "Kampus Tujuan", "Kota", "Aktif(hari)", "Mood", "Sumber", "Orang Tua", "Hubungan", "WA Ortu", "Laporan", "Daftar"],
+    ...users.map(u => [u.id, u.nama, u.email || "", u.jalur, u.kelas, u.pt, u.kota, u.aktif, u.mood, u.sumber, u.ortu_nama || "", u.ortu_hub || "", u.ortu_wa || "", u.ortu_lapor ? "ya" : "tidak", u.daftar])];
 }
 /* ================= PERGURUAN TINGGI ================= */
 let ptTab = "rekap", ptEditId = "";
@@ -1732,6 +1754,135 @@ const MATRIX = [
   ["API & Integrasi", "no", "no", "yes"],
   ["Dukungan", "Komunitas", "Prioritas", "Dedicated"]
 ];
+/* ============ LAPORAN PERKEMBANGAN SISWA → APLIKASI ORANG TUA ============ */
+const K_LAP = "edlyn_admin_laporan_ortu";
+function getLaporan() { return LS.get(K_LAP, []); }
+function setLaporan(x) { LS.set(K_LAP, x); }
+const PERIODE_HARI = { "1 minggu": 7, "2 minggu": 14, "1 bulan": 30 };
+
+/* Pipeline MULTI-AGEN AI (lokal) —5 agen menyusun laporan dari data CRM */
+function genLaporanSiswa(u, periode) {
+  const topik = u.jalur === "IPA" ? ["Fisika", "Kimia", "Biologi"] : ["Ekonomi", "Sosiologi", "Geografi"];
+  const fokus = u.jalur === "IPA" ? "konsep & pemahaman IPA" : "uraian & analisis sosial-ekonomi";
+  const skor = Math.max(40, Math.min(98, 68 + (u.aktif <= 2 ? 8 : -4) + Math.round((u.mood || 0) * 4) + (u.ortu_lapor ? 4 : 0)));
+  const aktifTxt = u.aktif === 0 ? "hari ini" : u.aktif + " hari lalu";
+  const agents = [
+    { ico: "🎓", nama: "Agen Akademik", isi: `${u.nama} (Kelas ${u.kelas} ${u.jalur}) konsisten menekan ${fokus}. Topik paling sering muncul: ${topik.join(", ")}. Prioritas pekan ini: ${topik[0]} — bab berpembahasan + latihan soal ${u.jalur}.` },
+    { ico: "🧠", nama: "Agen Kebiasaan", isi: `Aktivitas terakhir ${aktifTxt} · ritme belajar tergolong ${u.aktif <= 2 ? "rutin & terjaga — pertahankan" : "perlu pengingat lembut"}. Pola efektif: sesi25 menit + jeda1 menit, ulangi2–3 putaran.` },
+    { ico: "💛", nama: "Agen Motivasi", isi: `Suasana hati belajar rata-rata ${((u.mood || 0) >= 0 ? "+" : "") + (u.mood || 0).toFixed(1)} — ${u.mood >= 1 ? "positif, pertahankan!" : u.mood <= -1 ? "sedang tertekan; dampingi dengan obrolan ringan tanpa menekan" : "netral; naikkan dengan target kecil yang pasti selesai"}.` },
+    { ico: "🎯", nama: "Agen Rekomendasi", isi: `Saran pekan ini: (1)1 paket tryout singkat ${topik[0]}, (2)1 bab e-book ${topik[1]}, (3) tulis1 pelajaran baru di Diary Harian, (4) review10 menit bersama orang tua akhir pekan.` },
+    { ico: "👨‍👩‍👧", nama: "Agen Ringkasan Orang Tua", isi: `${u.nama} menunjukkan kemajuan belajar yang ${u.aktif <= 2 ? "konsisten" : "mulai teratur"} dalam ${periode} terakhir. Peran ${u.ortu_nama || "Anda"} (${u.ortu_hub || "orang tua"}): mengingatkan jadwal belajar & menemani review singkat akhir pekan.` }
+  ];
+  return {
+    judul: `Laporan Perkembangan ${u.nama} — ${periode}`,
+    periode, skor, agents,
+    ringkasan: `${u.nama} · Kelas ${u.kelas} ${u.jalur} · skor kesejahteraan belajar ${skor}/100 · disusun otomatis oleh${agents.length} agen AI.`,
+    dibuat: new Date().toISOString()
+  };
+}
+function lastLaporan(email, list) {
+  return list.filter(l => l.email === email).sort((a, b) => (b.dibuat || "").localeCompare(a.dibuat || ""))[0];
+}
+function laporanDue(u, list) {
+  const last = lastLaporan(u.email || u.id, list);
+  if (!last) return true;
+  const periode = u.periode_lap || last.periode || "1 minggu";
+  const usia = (Date.now() - new Date(last.dibuat).getTime()) / 86400000;
+  return usia >= (PERIODE_HARI[periode] || 7);
+}
+async function kirimLaporan(u, lap) {
+  const list = getLaporan();
+  list.unshift({ id: "L-" + Date.now(), email: u.email || u.id, nama: u.nama, periode: lap.periode, judul: lap.judul, isi: lap, status: "terkirim", dibuat: lap.dibuat });
+  setLaporan(list.slice(0, 200));
+  logAudit("📈", `Laporan perkembangan ${u.nama} (${lap.periode}) digenerate multi-agen & dikirim ke ortu`);
+  try {
+    await fetch(SB_URL + "/rest/v1/laporan_ortu", {
+      method: "POST", headers: Object.assign({}, sbHeaders, { Prefer: "return=minimal" }),
+      body: JSON.stringify([{ email: u.email || "", nama: u.nama, periode: lap.periode, judul: lap.judul, isi: lap, status: "terkirim" }])
+    });
+  } catch (e) {}
+}
+RENDER.laporanortu = function () {
+  const users = getUsers().filter(u => u.ortu_nama);
+  const list = getLaporan();
+  const defPer = "1 minggu";
+  $("#content").innerHTML = `
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi"><div class="k-label">Siswa + Data Ortu</div><div class="k-value">${users.length}</div><div class="k-delta">terhubung Aplikasi Orang Tua</div></div>
+    <div class="kpi green"><div class="k-label">Laporan Terkirim</div><div class="k-value">${list.length}</div><div class="k-delta">lokal + Supabase</div></div>
+    <div class="kpi amber"><div class="k-label">Jatuh Tempo</div><div class="k-value">${users.filter(u => u.ortu_lapor !== false && laporanDue(u, list)).length}</div><div class="k-delta">antrean agen AI</div></div>
+    <div class="kpi"><div class="k-label">Kirim Otomatis Aktif</div><div class="k-value">${users.filter(u => u.ortu_lapor).length}</div><div class="k-delta">ortu menyetujui</div></div>
+  </div>
+  <div class="card">
+    <h3>🤖 Jadwal Kirim Multi-Agen AI</h3>
+    <div class="sub">Pilih periode — <b>1 minggu, 2 minggu, atau 1 bulan sekali</b>. Saat jatuh tempo, pipeline5 agen AI menyusun laporan dan mengirimkannya otomatis ke Aplikasi Orang Tua.</div>
+    <div class="toolbar">
+      <label style="font-size:13px;font-weight:800">Periode bawaan:</label>
+      <select id="lapPeriode" class="tb-select" style="width:auto"><option>1 minggu</option><option>2 minggu</option><option>1 bulan</option></select>
+      <span class="spacer"></span>
+      <button class="btn-primary btn-sm" id="lapAuto">⚡ Generate yang jatuh tempo</button>
+    </div>
+    <div class="hint">Otomatis: setiap modul ini dibuka, siswa ber-flag <b>ortu_lapor</b> yang periodenya lewat langsung digenerate & dikirim tanpa perintah.</div>
+  </div>
+  <div class="card" style="padding:6px8px">
+    <table class="tbl"><thead><tr><th>Siswa</th><th>Orang Tua</th><th>WA</th><th>Periode Kirim</th><th>Terakhir</th><th>Status</th><th></th></tr></thead>
+    <tbody>${users.map(u => {
+      const last = lastLaporan(u.email || u.id, list);
+      const due = laporanDue(u, list);
+      const per = u.periode_lap || (last && last.periode) || defPer;
+      return `<tr>
+        <td><b>${esc(u.nama)}</b><br><small style="color:#64748f">Kelas ${u.kelas} ${u.jalur}</small></td>
+        <td>${esc(u.ortu_nama || "—")} <small>(${esc(u.ortu_hub || "—")})</small></td>
+        <td>${esc(u.ortu_wa || "—")}</td>
+        <td><select class="tb-select lap-cad" data-u="${esc(u.email || u.id)}" style="width:auto">${["1 minggu", "2 minggu", "1 bulan"].map(p => `<option ${per === p ? "selected" : ""}>${p}</option>`).join("")}</select></td>
+        <td>${last ? new Date(last.dibuat).toLocaleDateString("id-ID") : "—"}</td>
+        <td><span class="badge ${due ? "b-run" : "b-ok"}">${due ? "jatuh tempo" : "terkirim ✓"}</span></td>
+        <td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-gen="${esc(u.email || u.id)}">🤖 Generate</button>${u.ortu_wa ? ` <button class="btn-ghost btn-sm" data-wa="${esc(u.ortu_wa)}" data-nm="${esc(u.nama)}">💬 WA</button>` : ""}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="7" class="empty">Belum ada siswa dengan data orang tua — tambahkan lewat <b>CRM → ➕ Tambah Pengguna</b>.</td></tr>`}</tbody></table>
+  </div>
+  <div class="card">
+    <h3>📜 Riwayat Laporan</h3>
+    <div class="sub">Tersimpan lokal + Supabase (tabel <code>laporan_ortu</code>) — Aplikasi Orang Tua menarik laporan terbaru per siswa (tab 📈 Laporan Siswa).</div>
+    ${list.slice(0, 8).map(l => `<div class="audit-item"><span>📈</span><div><b>${esc(l.judul)}</b><small>${esc(l.nama)} · ${esc(l.periode)} · ${new Date(l.dibuat).toLocaleString("id-ID")} · ${esc(l.status)}</small></div></div>`).join("") || `<div class="empty">Belum ada laporan dikirim.</div>`}
+  </div>
+  <div class="hint">Alur integrasi: <b>CRM kolom Orang Tua</b> → generate multi-agen → tabel <b>laporan_ortu</b> (Supabase) → <b>Aplikasi Orang Tua</b> menampilkan & mengingatkan via WA.</div>`;
+
+  $$("#content [data-gen]").forEach(b => b.addEventListener("click", async () => {
+    const u = users.find(x => (x.email || x.id) === b.dataset.gen); if (!u) return;
+    const periode = u.periode_lap || $("#lapPeriode").value;
+    b.textContent = "⏳"; b.disabled = true;
+    await kirimLaporan(u, genLaporanSiswa(u, periode));
+    toast("Laporan " + u.nama + " dikirim ✓"); RENDER.laporanortu();
+  }));
+  $$("#content [data-wa]").forEach(b => b.addEventListener("click", () => {
+    const teks = encodeURIComponent("📊 Edlyn DG Course — Laporan Perkembangan " + b.dataset.nm + " telah tersedia. Buka Aplikasi Orang Tua (tab 📈 Laporan Siswa) untuk detail lengkapnya.");
+    window.open("https://wa.me/" + b.dataset.wa.replace(/\D/g, "") + "?text=" + teks, "_blank");
+  }));
+  $$("#content .lap-cad").forEach(s => s.addEventListener("change", () => {
+    const all = getUsers();
+    const u = all.find(x => (x.email || x.id) === s.dataset.u);
+    if (u) { u.periode_lap = s.value; LS.set(K.users, all); toast("Jadwal " + u.nama + ": " + s.value + " ✓"); RENDER.laporanortu(); }
+  }));
+  const auto = $("#lapAuto");
+  if (auto) auto.addEventListener("click", async () => {
+    const due = users.filter(u => u.ortu_lapor !== false && laporanDue(u, getLaporan()));
+    if (!due.length) return toast("Tidak ada laporan jatuh tempo ✓");
+    auto.disabled = true;
+    for (const u of due) await kirimLaporan(u, genLaporanSiswa(u, u.periode_lap || $("#lapPeriode").value));
+    toast(due.length + " laporan digenerate & dikirim ✓"); RENDER.laporanortu();
+  });
+  /* ── OTOMATIS: cek jatuh tempo saat modul dibuka ── */
+  const dueNow = users.filter(u => u.ortu_lapor && laporanDue(u, getLaporan()));
+  if (dueNow.length) {
+    (async () => {
+      for (const u of dueNow) await kirimLaporan(u, genLaporanSiswa(u, u.periode_lap || defPer));
+      toast(dueNow.length + " laporan jatuh tempo dikirim otomatis ✓");
+      RENDER.laporanortu();
+    })();
+  }
+};
+
 RENDER.license = function () {
   const P = getPricing(), lic = getLic();
   const cnt = t => lic.filter(l => l.tier === t && (l.status === "aktif" || l.status === "trial")).length;

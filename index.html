@@ -6,6 +6,24 @@
 <title>Edlyn DG Course — Jalur Lolos S1: IPS &amp; IPA</title>
 <meta name="description" content="Aplikasi edukasi web-desktop berbasis Kurikulum Merdeka: e-book, bank soal UMPTN/UTBK-SNBT & UNAS 7 tahun dengan pembahasan, simulasi tryout, dan AI Companion multi-agent berbasis pengetahuan lokal dengan voice.">
 <link rel="stylesheet" href="styles.css">
+<style>
+/* ── Gerbang Aktivasi Lisensi (first-run) ── */
+.lic-gate{position:fixed;inset:0;z-index:9999;background:radial-gradient(1200px700px at20% -10%,#1521480%,#0d1630 60%),#0d1630;display:grid;place-items:center;padding:22px}
+.lic-gate[hidden]{display:none!important}
+.lic-card{width:min(430px,100%);background:#fff;border-radius:20px;padding:30px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45);text-align:center}
+.lic-logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#2a9bd8,#4fb3e0);color:#fff;font-size:26px;font-weight:900;display:grid;place-items:center;margin:0 auto 14px;box-shadow:0 10px24px rgba(42,155,216,.4)}
+.lic-card h2{font-size:20px;font-weight:800;color:#1e2a3f;letter-spacing:-.3px}
+.lic-sub{font-size:13.5px;color:#64748f;margin:8px 0 16px;line-height:1.55}
+.lic-wa{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;font-weight:800;font-size:13.5px;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.lic-wa:hover{filter:brightness(1.06);color:#fff}
+.lic-or{font-size:11.5px;font-weight:700;color:#8a99b5;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
+#licInput{width:100%;text-align:center;font-size:17px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:13px 12px;border:2px solid #e4edf6;border-radius:12px;outline:none;font-family:ui-monospace,Consolas,monospace;color:#0d1630;background:#fbfdff}
+#licInput:focus{border-color:#2a9bd8;box-shadow:0 003px rgba(42,155,216,.3)}
+.lic-err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12.5px;font-weight:700;border-radius:10px;padding:8px 10px;margin-top:10px}
+.lic-btn{width:100%;margin-top:12px;background:linear-gradient(135deg,#2a9bd8,#4fb3e0);color:#fff;font-size:15px;font-weight:800;border-radius:12px;padding:13px;box-shadow:0 10px24px rgba(42,155,216,.35)}
+.lic-btn:hover{filter:brightness(1.07)}
+.lic-note{display:block;margin-top:12px;font-size:11px;color:#8a99b5;line-height:1.55}
+</style>
 </head>
 <body>
 
@@ -24,10 +42,10 @@
     <nav class="nav" id="mainNav">
       <div class="nav-label">Menu Utama</div>
       <a class="nav-item active" data-view="home"><span class="nav-ico" data-icon="home"></span> Beranda</a>
+      <a class="nav-item" data-view="kelas"><span class="nav-ico" data-icon="layers"></span> <span id="navKelasLabel">Kelas X–XII IPS</span></a>
+      <a class="nav-item" data-view="ebook"><span class="nav-ico" data-icon="book"></span> E-Book &amp; Literasi</a>
       <a class="nav-item" data-view="bank"><span class="nav-ico" data-icon="file"></span> Bank Soal</a>
       <a class="nav-item" data-view="tryout"><span class="nav-ico" data-icon="target"></span> Tryout &amp; Simulasi</a>
-      <a class="nav-item" data-view="ebook"><span class="nav-ico" data-icon="book"></span> E-Book &amp; Literasi</a>
-      <a class="nav-item" data-view="kelas"><span class="nav-ico" data-icon="layers"></span> <span id="navKelasLabel">Kelas X–XII IPS</span></a>
       <div class="nav-label">Belajar Cerdas</div>
       <a class="nav-item" data-view="analytics"><span class="nav-ico" data-icon="chart"></span> Analitik &amp; SRS</a>
       <a class="nav-item" data-view="chat"><span class="nav-ico" data-icon="message"></span> AI Companion</a>
@@ -658,6 +676,21 @@
     <div class="nc-actions"><button class="btn btn-primary" id="nameSave">Simpan &amp; mulai ngobrol</button></div>
   </div>
 </div>
+<!-- ═══ Gerbang Lisensi (first-run) ═══ -->
+<div id="licGate" class="lic-gate" hidden>
+  <div class="lic-card">
+    <div class="lic-logo">E</div>
+    <h2>Aktivasi Lisensi Edlyn DG Course</h2>
+    <p class="lic-sub">Sekali aktivasi di perangkat ini — setelah itu aplikasi siap dipakai tanpa internet.</p>
+    <a class="lic-wa" href="https://wa.me/6285136522392?text=Halo%20Pengembang%20Edlyn%20DG%20Course%2C%20saya%20ingin%20meminta%20lisensi%20aplikasi%20siswa%20Edlyn%20DG%20Course." target="_blank" rel="noopener">💬 Minta Lisensi via WhatsApp · +62 8513-6522-392</a>
+    <div class="lic-or">atau masukkan kunci yang sudah Anda terima</div>
+    <input id="licInput" placeholder="EDLYN-PRO-XXXX-XXXX" maxlength="24" autocomplete="off" spellcheck="false">
+    <div id="licErr" class="lic-err" hidden></div>
+    <button id="licAct" class="lic-btn">🔓 Aktivasi Sekarang</button>
+    <small class="lic-note">Kunci diberikan pengembang setelah verifikasi pembayaran — pola: <b>EDLYN-PRO-XXXX-XXXX</b>. Data belajar tetap tersimpan lokal di perangkat Anda.</small>
+  </div>
+</div>
+<script src="lickey.js"></script>
 <script src="icons.js"></script>
 <script src="content.js"></script>
 <script src="content2.js"></script>
@@ -672,6 +705,7 @@
 <script src="companion.js?v=7"></script>
 <script src="camera.js?v=7"></script>
 <script src="app.js?v=7"></script>
-<script src="music.js?v=1"></script>
+<script src="music.js?v=2"></script>
+<script>document.addEventListener("DOMContentLoaded",()=>window.EdlynLic&&EdlynLic.mountGate());</script>
 </body>
 </html>

@@ -1052,3 +1052,25 @@ body.modal-open{overflow:hidden}
 .sp-verdict.no{background:#fdecec;border:1px solid #f5c2c2;color:#b02a2a}
 .sp-verdict.skip{background:#fff7e0;border:1px solid #f0dd93;color:#8a6d1a}
 @media (max-width:920px){.soal-page{grid-template-columns:1fr}.sp-side{position:static}}
+
+/* ═══════════════════════════════════════════════
+   v3 — ADAPTIF ANDROID (uji viewport390×844)
+   ═══════════════════════════════════════════════ */
+@media (max-width:960px){
+  .sidebar{z-index:90}          /* di atas chatDock (60) saat off-canvas terbuka */
+  .two-col{grid-template-columns:minmax(0,1fr)}   /* cegah grid blowout */
+}
+@media (max-width:720px){
+  .chat-dock{z-index:55}
+  .stat-grid,.feature-grid,.q-grid,.ebook-grid,.tryout-grid,.uni-grid,.path-grid,.breakdown,.learner-grid,.gauge-wrap{
+    grid-template-columns:minmax(0,1fr)
+  }
+  .panel{min-width:0;overflow:hidden}
+  .panel-head{min-width:0}
+  .panel-head h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .continue-row,.rank-list li,.cr-main{min-width:0}
+  .cr-title,.cr-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rank-list li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .views{overflow-x:clip}       /* jaring pengaman: tanpa scroll horizontal */
+  .section-sub{max-width:100%}
+}

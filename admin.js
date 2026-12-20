@@ -9,7 +9,7 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
 const K = {
   pin: "edlyn_admin_pin", users: "edlyn_admin_users", pt: "edlyn_admin_pt",
@@ -1883,6 +1883,70 @@ RENDER.laporanortu = function () {
   }
 };
 
+/* ── Modal Kunci Dibuat: salin / simpan nama / kirim WhatsApp ── */
+let licModalKey = "";
+function licErr(msg) { const e = $("#licMsgErr"); if (!e) return; e.textContent = "✕ " + msg; e.hidden = false; }
+function licTmpl() {
+  const l = getLic().find(x => x.id === licModalKey) || {};
+  const meta = TIER_META[l.tier] || { ico: "🎫", n: l.tier || "" };
+  const nama = ($("#licNama") && $("#licNama").value || "").trim();
+  return `Halo${nama ? " " + nama : ""}! 👋\n\nBerikut kunci lisensi Edlyn DG Course untuk Anda:\n\n🔑 *${l.id}*\n📦 Paket: ${meta.ico} ${meta.n}\n📅 Berlaku s/d ${l.berlaku || "-"}\n\nCara aktivasi:\n1. Buka aplikasi Edlyn DG Course\n2. Masukkan kunci ini di kolom aktivasi saat aplikasi dibuka\n3. Selesai — aplikasi langsung siap dipakai\n\nPertanyaan? Balas pesan ini saja. Terima kasih! 🙏\n— Tim Edlyn DG Course`;
+}
+function openLicModal(id) {
+  const l = getLic().find(x => x.id === id); if (!l) return;
+  licModalKey = id;
+  $("#licKeyId").textContent = id;
+  const meta = TIER_META[l.tier] || { ico: "🎫", n: l.tier };
+  $("#licMeta").textContent = `${meta.ico} ${meta.n} · terbit ${l.terbit} · berlaku s/d ${l.berlaku} · ${String(l.status).toUpperCase()}`;
+  $("#licNama").value = (l.pemilik && l.pemilik !== "— belum ditetapkan —") ? l.pemilik : "";
+  $("#licWa").value = "";
+  $("#licMsgErr").hidden = true;
+  $("#licModal").hidden = false;
+}
+function licFlashRow(id) {
+  const row = [...document.querySelectorAll("#content .tbl .key")].find(k => k.textContent.trim() === id);
+  if (row) { const tr = row.closest("tr"); tr.classList.add("lic-flash"); tr.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+/* wiring sekali (elemen statis di admin.html) */
+(function initLicModal() {
+  const close = () => { $("#licModal").hidden = true; };
+  $("#licModalX").addEventListener("click", close);
+  $("#licModalDone").addEventListener("click", () => { close(); licFlashRow(licModalKey); });
+  $("#licCopy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(licModalKey); toast("Kunci disalin ✓ — tempel ke chat pelanggan");
+    } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = licModalKey;
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("Kunci disalin ✓"); } catch (_) { toast("Gagal salin — blok manual kunci di kotak atas"); }
+      ta.remove();
+    }
+  });
+  $("#licSave").addEventListener("click", () => {
+    const nama = ($("#licNama").value || "").trim();
+    if (nama.length < 2) return licErr("Nama pelanggan minimal2 huruf.");
+    const lic2 = getLic();
+    const l = Array.isArray(lic2) && lic2.find(x => x.id === licModalKey);
+    if (!l) return licErr("Kunci tidak ditemukan di tabel.");
+    l.pemilik = nama;
+    if (!LS.set(K.lic, lic2)) return licErr("Gagal menyimpan — penyimpanan browser penuh. Bersihkan data lama lewat menu Pengaturan → Cadangan, lalu coba lagi.");
+    const ok = Array.isArray(getLic()) && getLic().some(x => x.id === licModalKey && x.pemilik === nama);
+    if (!ok) return licErr("Gagal menyimpan — periksa kapasitas penyimpanan browser.");
+    logAudit("👤", `Kunci ${l.id} disimpan untuk ${nama}`);
+    updateLicChip(); RENDER.license();
+    toast("Kunci disimpan untuk " + nama + " ✓");
+  });
+  $("#licSendWa").addEventListener("click", () => {
+    if (!licModalKey) return;
+    const wa = ($("#licWa").value || "").replace(/\D/g, "");
+    const url = (wa ? "https://wa.me/" + wa : "https://wa.me") + "?text=" + encodeURIComponent(licWaTextSafe());
+    window.open(url, "_blank", "noopener");
+    logAudit("💬", `Kunci ${licModalKey} dikirim via WhatsApp${wa ? " ke " + wa : " (pilih kontak)"}`);
+    toast(wa ? "WhatsApp terbuka — pesan siap dikirim ke " + wa : "WhatsApp terbuka — pilih kontak pelanggan");
+  });
+})();
+function licWaTextSafe() { try { return licTmpl(); } catch (e) { return "Kunci lisensi Edlyn DG Course: " + licModalKey; } }
+
 RENDER.license = function () {
   const P = getPricing(), lic = getLic();
   const cnt = t => lic.filter(l => l.tier === t && (l.status === "aktif" || l.status === "trial")).length;
@@ -1934,7 +1998,10 @@ RENDER.license = function () {
         <td><span class="badge b-info">${TIER_META[l.tier].ico} ${TIER_META[l.tier].n}</span></td>
         <td>${esc(l.pemilik)}</td><td class="num">${l.terbit}</td><td class="num">${l.berlaku}</td>
         <td><span class="st st-${l.status}">${l.status.toUpperCase()}</span></td>
-        <td class="num">${l.status === "kedaluwarsa" || l.status === "cabut"
+        <td class="num" style="white-space:nowrap">
+          <button class="btn-ghost btn-sm" data-liccopy="${l.id}" title="Salin kunci">📋</button>
+          <button class="btn-ghost btn-sm" data-licwa="${l.id}" title="Kirim via WhatsApp">💬</button>
+          ${l.status === "kedaluwarsa" || l.status === "cabut"
           ? `<button class="btn-ghost btn-sm" data-licact="aktif" data-id="${l.id}">Aktifkan</button>`
           : `<button class="btn-ghost btn-sm" data-licact="perpanjang" data-id="${l.id}">+30 hari</button> <button class="btn-danger" data-licact="cabut" data-id="${l.id}">Cabut</button>`}</td>
       </tr>`).join("") || `<tr><td colspan="7" class="empty">Tidak ada kunci pada filter ini.</td></tr>`}</tbody>
@@ -1968,15 +2035,33 @@ RENDER.license = function () {
     toast("Harga tersimpan ✓"); RENDER.license();
   }));
   $$("#content [data-gentier]").forEach(b => b.addEventListener("click", () => {
-    const t = b.dataset.gentier, id = genKey(t);
-    const lic2 = getLic();
-    const today = dayStr();
-    const exp = new Date(); exp.setDate(exp.getDate() + (t === "pro" ? 30 : 365));
-    lic2.unshift({ id, tier: t, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10), status: t === "basic" ? "aktif" : "trial" });
-    LS.set(K.lic, lic2);
-    logAudit("🎫", `Kunci ${id} (${TIER_META[t].n}) dibuat`);
-    toast("Kunci dibuat: " + id); updateLicChip(); RENDER.license();
+    try {
+      const t = b.dataset.gentier, id = genKey(t);
+      const lic2 = getLic();
+      if (!Array.isArray(lic2)) throw new Error("data lisensi rusak — muat ulang halaman");
+      const today = dayStr();
+      const exp = new Date(); exp.setDate(exp.getDate() + (t === "pro" ? 30 : 365));
+      lic2.unshift({ id, tier: t, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10), status: t === "basic" ? "aktif" : "trial" });
+      const saved = LS.set(K.lic, lic2);
+      const back = getLic();
+      if (!saved || !Array.isArray(back) || !back.some(x => x.id === id)) {
+        toast("⚠ Gagal menyimpan kunci — penyimpanan browser penuh!");
+        return;
+      }
+      licFilter = "Semua";                       /* kunci baru SELALU tampil di tabel */
+      logAudit("🎫", `Kunci ${id} (${TIER_META[t].n}) dibuat`);
+      updateLicChip(); RENDER.license();
+      openLicModal(id);                          /* modal: salin / simpan / kirim WA */
+    } catch (e) {
+      toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
+    }
   }));
+  $$("#content [data-liccopy]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.liccopy;
+    try { await navigator.clipboard.writeText(id); toast("Kunci " + id + " disalin ✓"); }
+    catch (e) { openLicModal(id); }
+  }));
+  $$("#content [data-licwa]").forEach(b => b.addEventListener("click", () => { openLicModal(b.dataset.licwa); setTimeout(() => { const w = $("#licWa"); if (w) w.focus(); }, 120); }));
   $$("#content [data-licseg]").forEach(b => b.addEventListener("click", () => { licFilter = b.dataset.licseg; RENDER.license(); }));
   $$("#content [data-licact]").forEach(b => b.addEventListener("click", () => {
     const lic2 = getLic(), l = lic2.find(x => x.id === b.dataset.id); if (!l) return;

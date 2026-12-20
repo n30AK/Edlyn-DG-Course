@@ -83,6 +83,32 @@
 
 <div id="toast" class="toast" hidden></div>
 <div id="printArea" class="print-area"></div>
+<!-- ═══ Modal: Kunci Dibuat (simpan + kirim WA) ═══ -->
+<div id="licModal" class="lic-modal" hidden>
+  <div class="lic-mbox">
+    <button class="lic-x" id="licModalX" title="Tutup">×</button>
+    <div class="lic-mico">🎫</div>
+    <h3>Kunci Berhasil Dibuat</h3>
+    <div class="lic-mkey" id="licKeyId">EDLYN-PRO-XXXX-XXXX</div>
+    <div class="lic-msub" id="licMeta">—</div>
+    <div class="lic-mfield">
+      <label>Nama pelanggan (untuk menyimpan kunci)</label>
+      <input id="licNama" placeholder="cth: Alya Rahmadani / Bimbel Cerdas">
+    </div>
+    <div class="lic-mfield">
+      <label>No. WhatsApp pelanggan (opsional —62…)</label>
+      <input id="licWa" placeholder="6281234567890" inputmode="numeric">
+    </div>
+    <div class="lic-merr" id="licMsgErr" hidden></div>
+    <div class="lic-mbtns">
+      <button class="btn-ghost" id="licCopy">📋 Salin Kunci</button>
+      <button class="btn-ghost" id="licSave">👤 Simpan Nama</button>
+      <button class="btn-primary" id="licSendWa">💬 Kirim via WhatsApp</button>
+    </div>
+    <div class="lic-mhint">Kirim ke pelanggan: pesan WhatsApp otomatis berisi kunci + cara aktivasi. Tanpa nomor, WhatsApp membuka daftar kontak — pilih pelanggan.</div>
+    <button class="btn-primary" id="licModalDone" style="width:100%;margin-top:10px">Selesai — lihat di tabel kunci</button>
+  </div>
+</div>
 <script src="lickey.js"></script>
 <script src="admin.js"></script>
 </body>

@@ -2,6 +2,15 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.3.1] - 2026-12-19
+
+### Kunci lisensi tak hilang + kirim via WhatsApp
+- Klik **Buat Kunci** kini membuka **modal konfirmasi** berisi kunci besar — tak lagi hilang saat toast memudar; filter tabel dipaksa ke **Semua** agar kunci baru selalu tampil.
+- **Verifikasi penyimpanan:** `LS.set` melaporkan sukses/gagal; bila localStorage penuh muncul peringatan jelas, bukan hilang diam-diam.
+- **Simpan kunci ke pelanggan:** isi nama pelanggan di modal → **Simpan Nama** (terverifikasi baca-ulang, tampil di baris kunci).
+- **Kirim via WhatsApp:** isi No. WA pelanggan → pesan otomatis berisi kunci + paket + masa berlaku + cara aktivasi; tanpa nomor, WhatsApp membuka daftar kontak. Juga per baris di tabel: **📋 Salin** & **💬 Kirim**.
+- e2e: admin **75/75** · lisensi **17/17** · site **21/21**.
+
 ## [1.3.0] - 2026-12-20
 
 ### Diurutkan & Adaptif

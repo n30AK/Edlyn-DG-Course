@@ -70,6 +70,23 @@ Pipeline setiap pertanyaan:
 
 ---
 
+## 🎵 Musik Instrumen (Music Lab v3) + Kredit Lisensi
+
+Widget musik belajar (kiri-bawah) memutar **12 trek rekaman instrumen asli** — piano kafe,
+biola, harpa, sungai, folk, swing, orkestra — sebagai pengiring belajar (bukan musik terapi).
+Di bawah trek tertanam gelombang Alpha/Theta/Delta yang sangat samar (binaural + modulasi amp),
+volume nyaman 30%, dan auto-duck saat AI Companion/Edlyn bicara. Preferensi tersimpan lokal.
+
+**Kredit & lisensi trek (`music/`):**
+
+| Trek | Artis | Lisensi | Sumber |
+|---|---|---|---|
+| Italian Afternoon · Italian Morning · Stopping By The Inn · Classical Carnivale · Carefree Melody · Night At The Dance Hall · Elvish Presto | Twin Musicom | CC BY 4.0 | Internet Archive |
+| Come Play With Me | Kevin MacLeod | CC BY 4.0 | Internet Archive |
+| Deep Focus Harp · Soft Mindfulness Harp | KonstantinPazuzuStudio | CC BY 3.0 | Jamendo / Internet Archive |
+| Autumn River | Jugendfreund | CC BY-SA 3.0 | Internet Archive |
+| Meditation from Thaïs | Bomsori Kim | CC BY 3.0 | Wikimedia Commons |
+
 ## 📜 Kepatuhan Kurikulum & Regulasi
 
 Konten (materi, soal, pembahasan, e-book) disusun mengikuti ketentuan yang berlaku untuk tahun ajaran berjalan:

@@ -31,6 +31,7 @@
       <div class="nav-label">Belajar Cerdas</div>
       <a class="nav-item" data-view="analytics"><span class="nav-ico" data-icon="chart"></span> Analitik &amp; SRS</a>
       <a class="nav-item" data-view="chat"><span class="nav-ico" data-icon="message"></span> AI Companion</a>
+      <a class="nav-item" data-view="diary"><span class="nav-ico" data-icon="book"></span> Diary &amp; Laporan</a>
       <a class="nav-item" data-view="about"><span class="nav-ico" data-icon="info"></span> Tentang &amp; Lisensi</a>
     </nav>
 
@@ -423,6 +424,7 @@
               <span class="tech-chip" id="chatStyleChip">Gaya: —</span>
               <button class="btn btn-sm btn-ghost" id="intelUpdate" title="Perbarui kecerdasan dari feed online (bila terhubung)"><span data-icon="refresh" data-icon-size="13"></span> Perbarui</button>
               <button class="btn btn-sm btn-ghost" id="aiCfgBtn" title="Regenerasi daring: Wikipedia Indonesia + endpoint AI opsional"><span data-icon="globe" data-icon-size="13"></span> AI Online</button>
+              <button class="icon-btn" id="camBtn" title="Analisa wajah & kelelahan via kamera (video TIDAK direkam)">📹</button>
               <button class="icon-btn active" id="voiceAuto" title="Baca jawaban dengan suara (nyala/mati)"><span data-icon="volume" data-icon-size="15"></span></button>
               <div class="ai-cfg" id="aiCfg" hidden>
                 <div class="ai-cfg-title">🌐 Regenerasi Daring</div>
@@ -446,12 +448,41 @@
             <div class="agent-online"><span class="dot"></span> 5 agen siaga</div>
           </div>
           <div class="chat-messages" id="chatMessages"></div>
+          <div class="face-wrap" id="faceWrap" hidden>
+            <video id="faceVideo" autoplay playsinline muted></video>
+            <div class="face-bar"><span id="faceStatus">…</span><button class="face-close" id="faceClose" title="Matikan kamera">✕</button></div>
+            <div class="face-note">🔒 video tidak direkam/disimpan — analisis lokal</div>
+          </div>
           <div class="quick-chips" id="quickChips"></div>
           <div class="chat-input-row">
             <button class="icon-btn mic" id="chatMic" title="Bicara ke Edlyn"><span data-icon="mic" data-icon-size="15"></span></button>
             <input id="chatInput" type="text" placeholder="Tanya apa saja… pembahasan soal, isi bab, strategi belajar, atau jalur masuk Psikologi">
             <button class="btn btn-primary" id="chatSend"><span data-icon="send" data-icon-size="15"></span> Kirim</button>
           </div>
+        </div>
+      </section>
+
+      <!-- ================= DIARY & LAPORAN ================= -->
+      <section class="view" id="view-diary">
+        <div class="section-head">
+          <div><h2>Diary &amp; Laporan Pendampingan</h2>
+          <p class="section-sub">Memori obrolan harian bersama Edlyn — tersimpan lokal di perangkat — plus laporan untuk orang tua (cetak/PDF &amp; ekspor teks).</p></div>
+          <div class="diary-tabs">
+            <button class="d-tab on" data-dtab="diary">📔 Diary</button>
+            <button class="d-tab" data-dtab="report">📋 Laporan Orang Tua</button>
+          </div>
+        </div>
+        <div id="diaryPane"></div>
+        <div id="reportPane" hidden>
+          <div class="report-controls">
+            <button class="d-period on" data-period="day">📅 Harian</button>
+            <button class="d-period" data-period="week">🗓️ Mingguan</button>
+            <button class="d-period" data-period="month">📆 Bulanan</button>
+            <span class="rc-spacer"></span>
+            <button class="btn btn-primary btn-sm" id="reportPrint">🖨️ Cetak / PDF</button>
+            <button class="btn btn-ghost btn-sm" id="reportExport">⬇️ Ekspor teks</button>
+          </div>
+          <div id="reportOut"></div>
         </div>
       </section>
 
@@ -468,6 +499,8 @@
                 <option value="IPS">Jalur IPS — Sosial, Ekonomi & Humaniora</option>
                 <option value="IPA">Jalur IPA — Sains, Kesehatan & Teknik</option>
               </select></div>
+            <div class="tb-field" style="max-width:360px;margin-top:12px"><label>Nama kamu — untuk sapaan & laporan Edlyn</label>
+              <input id="fName" class="tb-select" type="text" maxlength="24" placeholder="contoh: Alya" autocomplete="off"></div>
             <div class="tb-field" style="max-width:360px;margin-top:12px"><label>Jurusan S1 tujuan</label>
               <select id="fMajor" class="tb-select">
                 <optgroup label="Jalur IPS — Sosial & Humaniora">
@@ -576,6 +609,15 @@
   <div class="modal-card" id="diagCard"></div>
 </div>
 
+<div class="modal" id="nameModal" hidden>
+  <div class="modal-card name-card">
+    <div class="nc-ico">👋</div>
+    <h3>Halo! Kenalan dulu, ya</h3>
+    <p class="muted">Edlyn akan menyapa kamu dengan nama ini setiap hari — namamu juga tercatat di laporan untuk orang tua.</p>
+    <input id="nameInput" type="text" maxlength="24" placeholder="Tulis namamu…" autocomplete="off">
+    <div class="nc-actions"><button class="btn btn-primary" id="nameSave">Simpan &amp; mulai ngobrol</button></div>
+  </div>
+</div>
 <script src="icons.js"></script>
 <script src="content.js"></script>
 <script src="content2.js"></script>
@@ -587,6 +629,8 @@
 <script src="diagrams.js"></script>
 <script src="gen.js"></script>
 <script src="ai.js"></script>
+<script src="companion.js"></script>
+<script src="camera.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

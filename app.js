@@ -21,6 +21,7 @@ const Voice = {
   ok: typeof window !== "undefined" && "speechSynthesis" in window,
   auto: localStorage.getItem("edlyn_voice_auto") !== "0",
   rate: +(localStorage.getItem("edlyn_voice_rate") || 1),
+  mood: { rate: 0, pitch: 0 },   /* offset emosi dari Companion */
   active: false,
   _v: null,
   _chain: 0,
@@ -87,8 +88,9 @@ const Voice = {
         const isQ = /\?\s*$/.test(c), isEx = /!\s*$/.test(c);
         /* Suara remaja wanita: nada dasar tinggi (muda), tempo sedikit mengalun (periang),
            pertanyaan lebih tinggi lagi, kalimat panjang diperlambat agar ramah & jelas. */
-        u.rate = Math.min(1.4, Math.max(0.6, this.rate * (isQ ? 1.05 : c.length > 150 ? 0.97 : 1.02)));
-        u.pitch = Math.min(1.7, Math.max(0.5, 1.18 + (isQ ? 0.16 : isEx ? 0.10 : (i % 2 ? -0.05 : 0.06))));
+        const mo = this.mood || { rate: 0, pitch: 0 };
+        u.rate = Math.min(1.4, Math.max(0.6, this.rate * (isQ ? 1.05 : c.length > 150 ? 0.97 : 1.02) + (mo.rate || 0)));
+        u.pitch = Math.min(1.7, Math.max(0.5, 1.18 + (isQ ? 0.16 : isEx ? 0.10 : (i % 2 ? -0.05 : 0.06)) + (mo.pitch || 0)));
         u.onend = () => { if (chain !== this._chain) return; setTimeout(next, i < chunks.length ? 70 : 0); };
         u.onerror = () => { if (chain !== this._chain) return; setTimeout(next, 50); };
         speechSynthesis.speak(u);
@@ -447,6 +449,7 @@ function go(view) {
   $("#sidebar").classList.remove("open");
   window.scrollTo({ top: 0 });
   if (view === "analytics") renderAnalytics();
+  if (view === "diary") { try { window.renderDiary(); } catch (e) {} }
   if (view === "target") { renderUnis(); }
   if (view === "chat") { renderChat(); setTimeout(() => $("#chatInput").focus(), 80); }
 }
@@ -1611,6 +1614,18 @@ async function sendChat(text, ctx) {
   if (input2) input2.value = "";
   CHAT.push({ role: "user", text });
   if (window.EdlynAI.isConfusion(text)) noteConfusion((ctx && ctx.topic) || S.profile.lastTopic);
+  /* COMPANION — Agen Teman: small-talk harian, emosi, sentilan pelajaran, diary */
+  try {
+    const ci = window.Companion && window.Companion.intercept(text, ctx);
+    if (ci) {
+      CHAT.push({ role: "ai", text: ci.text, speak: ci.speak, meta: ci.meta });
+      if (!S.chatSeen) { S.chatSeen = true; save(); }
+      renderChat();
+      if (Voice.auto && ci.speak) Voice.speak(ci.speak);
+      chatBusy = false;
+      return;
+    }
+  } catch (e) {}
   renderChat();
 
   const steps = [
@@ -1661,7 +1676,12 @@ async function sendChat(text, ctx) {
     try { rr = await window.EdlynAI.regen(text, askCtx, res.intent); } catch (e) { rr = { pending: true }; }
     if (CHAT.length && CHAT[CHAT.length - 1].meta && CHAT[CHAT.length - 1].meta.searching) CHAT.pop();
     if (rr && rr.text) {
-      CHAT.push({ role: "ai", text: rr.text, speak: rr.speak || rr.text, img: rr.img, url: rr.url, related: rr.related,
+      let rgText = rr.text, rgSpeak = rr.speak || rr.text;
+      try {
+        const snt2 = window.Companion && window.Companion.maybeSentilan(text, res.intent);
+        if (snt2) { rgText += "<br><br>" + snt2; rgSpeak += " " + snt2.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); }
+      } catch (e) {}
+      CHAT.push({ role: "ai", text: rgText, speak: rgSpeak, img: rr.img, url: rr.url, related: rr.related,
         meta: { icon: "globe", name: "Agen Pencari", sources: [rr.source], regen: true } });
       toast("🧠 Pengetahuan baru tersimpan ke memori lokal Edlyn");
     } else {
@@ -1678,8 +1698,14 @@ async function sendChat(text, ctx) {
     return;
   }
 
+  let outText = res.text, outSpeak = res.speak || res.text;
+  try {
+    const snt = window.Companion && window.Companion.maybeSentilan(text, res.intent);
+    if (snt) { outText += "<br><br>" + snt; outSpeak += " " + snt.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); }
+    window.Companion.noteExchange(String(outText).slice(0, 160), false);
+  } catch (e) {}
   CHAT.push({
-    role: "ai", text: res.text, speak: res.speak || res.text,
+    role: "ai", text: outText, speak: outSpeak,
     meta: { icon: res.agent.icon, name: res.agent.name, sources: res.sources, technique: res.technique, techniqueName: res.techniqueName }
   });
   if (!S.chatSeen) { S.chatSeen = true; save(); }
@@ -1787,6 +1813,20 @@ function init() {
   renderHome();
   renderChat();
   updateStyleChip();
+  /* SAPAAN INISIATIF — Edlyn menyapa nama user saat aplikasi dibuka */
+  try {
+    const g = window.Companion.greet();
+    if (g && g.needName) {
+      CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
+      renderChat();
+      const nm = document.getElementById("nameModal"); if (nm) nm.hidden = false;
+      const ni = document.getElementById("nameInput"); if (ni) setTimeout(() => ni.focus(), 150);
+    } else if (g) {
+      CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
+      renderChat();
+      if (g.fresh) { openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); }
+    }
+  } catch (e) {}
   setTimeout(flushPendingKnowledge, 1200);
   S.profile.sessions = (S.profile.sessions || 0) + 1; save();
 
@@ -1859,6 +1899,113 @@ function setMajor(m, announce){
   if (fm){ fm.value = majorName(); fm.addEventListener("change", () => setMajor(fm.value)); }
   const hm = document.getElementById("heroMajor");
   if (hm) hm.addEventListener("change", () => setMajor(hm.value));
+})();
+
+/* ================= COMPANION WIRING (Diary, Laporan, Kamera, Nama, Inisiatif) ================= */
+window.EDLYN_STATE = () => S;
+window.EdlynApp = window.EdlynApp || {};
+window.EdlynApp.voiceMood = m => { Voice.mood = m || { rate: 0, pitch: 0 }; };
+window.EdlynApp.voiceState = () => Voice.mood;
+(function wireName(){
+  const fn = document.getElementById("fName");
+  if (fn) {
+    fn.value = window.Companion.getName();
+    fn.addEventListener("change", () => {
+      window.Companion.setName(fn.value.trim());
+      toast(fn.value.trim() ? `Halo, ${fn.value.trim()}! Edlyn akan menyapa dengan namamu` : "Nama dihapus");
+    });
+  }
+  const modal = document.getElementById("nameModal"), input = document.getElementById("nameInput"), saveBtn = document.getElementById("nameSave");
+  if (saveBtn) saveBtn.addEventListener("click", () => {
+    const v = (input && input.value || "").trim();
+    if (!v) { if (input) input.focus(); return; }
+    const g = window.Companion.saveNameAsk(v);
+    if (modal) modal.hidden = true;
+    if (fn) fn.value = v;
+    CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
+    renderChat(); openDock();
+    if (Voice.auto && g.speak) Voice.speak(g.speak);
+    toast(`Kenalan, ${v}! 👋`);
+  });
+  if (input) input.addEventListener("keydown", e => { if (e.key === "Enter" && saveBtn) saveBtn.click(); });
+})();
+(function wireDiary(){
+  window.renderDiary = function(){
+    const p = document.getElementById("diaryPane"); if (!p) return;
+    p.innerHTML = window.Companion.buildDiaryHTML();
+    p.querySelectorAll(".tpl-chip").forEach(b => b.addEventListener("click", () => { window.Companion.setTemplate(b.dataset.tpl); window.renderDiary(); }));
+    const ns = p.querySelector("#diaryNoteSave"), ni = p.querySelector("#diaryNote");
+    if (ns) ns.addEventListener("click", () => {
+      if (ni && ni.value.trim()) { window.Companion.addNote(ni.value.trim()); window.renderDiary(); toast("Catatan tersimpan ke diary ✓"); }
+    });
+  };
+  window.renderReport = function(period){
+    const out = document.getElementById("reportOut"); if (!out) return;
+    out.innerHTML = window.Companion.buildReport(period || window._rp || "day").html;
+  };
+  document.querySelectorAll(".d-tab").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".d-tab").forEach(x => x.classList.toggle("on", x === b));
+    const rep = b.dataset.dtab === "report";
+    const dp = document.getElementById("diaryPane"), rp = document.getElementById("reportPane");
+    if (dp) dp.hidden = rep;
+    if (rp) rp.hidden = !rep;
+    if (rep) window.renderReport(window._rp || "day"); else window.renderDiary();
+  }));
+  document.querySelectorAll(".d-period").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".d-period").forEach(x => x.classList.toggle("on", x === b));
+    window._rp = b.dataset.period; window.renderReport(window._rp);
+  }));
+  const pb = document.getElementById("reportPrint");
+  if (pb) pb.addEventListener("click", () => window.print());
+  const eb = document.getElementById("reportExport");
+  if (eb) eb.addEventListener("click", () => {
+    const r = window.Companion.buildReport(window._rp || "day");
+    const blob = new Blob([r.text], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "laporan-edlyn-" + window.Companion.dayKey() + ".txt";
+    a.click(); URL.revokeObjectURL(a.href);
+    toast("Laporan teks diekspor ✓");
+  });
+})();
+(function wireCamera(){
+  const btn = document.getElementById("camBtn"), closeBtn = document.getElementById("faceClose");
+  if (btn) btn.addEventListener("click", async () => {
+    if (window.CompanionCamera.isRunning()) { window.CompanionCamera.stop(); btn.classList.remove("active"); toast("Kamera analisis dimatikan"); return; }
+    btn.classList.add("active");
+    const r = await window.CompanionCamera.start();
+    if (!r || !r.ok) btn.classList.remove("active");
+    else toast("📹 Analisa wajah aktif — video tidak direkam, hanya metrik lokal");
+  });
+  if (closeBtn) closeBtn.addEventListener("click", () => { window.CompanionCamera.stop(); if (btn) btn.classList.remove("active"); });
+  window.onCameraFatigue = function () {
+    try {
+      const t = window.Companion.fatigueAlert();
+      CHAT.push({ role: "ai", text: t, speak: t.replace(/<[^>]+>/g, " "), meta: { icon: "sparkle", name: "Agen Perawat", sources: ["Analisa kamera (lokal)"] } });
+      renderChat(); openDock();
+      if (Voice.auto) Voice.speak(t.replace(/<[^>]+>/g, " "));
+      toast("🚸 Edlyn menyarankan istirahat sejenak");
+    } catch (e) {}
+  };
+  window.onCameraEmotion = function (label) {
+    try { window.Companion.noteExchange("emosi-wajah:" + label, true); } catch (e) {}
+  };
+})();
+(function wireEvening(){
+  let lastN = "";
+  setInterval(() => {
+    try {
+      const h = new Date().getHours(), k = window.Companion.dayKey() + ":" + h;
+      if ((h === 19 || h === 20 || h === 21) && lastN !== k) {
+        lastN = k;
+        const t = window.Companion.initiative("evening");
+        if (t) {
+          CHAT.push({ role: "ai", text: t, speak: t.replace(/<[^>]+>/g, " "), meta: { icon: "sparkle", name: "Agen Pelatih" } });
+          renderChat(); toast("🌙 Pesan malam dari Edlyn");
+        }
+      }
+    } catch (e) {}
+  }, 60 * 60 * 1000);
 })();
 init();
 })();

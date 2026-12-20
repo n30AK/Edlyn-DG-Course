@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1b2a4a">
+<title>Edlyn — Laporan Orang Tua</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="pstyle.css">
+</head>
+<body>
+<header class="hd">
+  <div class="hd-mark">🏠</div>
+  <div class="hd-t">
+    <b>Edlyn — Laporan Orang Tua</b>
+    <small>Pendampingan belajar anak · dibaca dari perangkat yang sama atau impor berkas</small>
+  </div>
+  <div class="hd-act">
+    <button id="btnRefresh" class="b-ghost">⟳ Muat ulang data</button>
+    <button id="btnPrint" class="b-ghost">🖨️ Cetak / PDF</button>
+    <button id="btnExport" class="b-gold">⬇️ Ekspor teks</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="on" data-v="ring">🏠 Ringkasan</button>
+  <button data-v="lap">📋 Laporan</button>
+  <button data-v="ana">🧠 Analisa Perkembangan</button>
+  <button data-v="data">🗄️ Data &amp; Sumber</button>
+</nav>
+
+<main>
+  <!-- RINGKASAN -->
+  <section id="v-ring" class="view">
+    <div class="kpis" id="ringKpis"></div>
+    <div class="card">
+      <h3>Suasana Hati7 Hari Terakhir</h3>
+      <div class="sub">Rata-rata mood harian dari percakapan (skala −4 sampai +4)</div>
+      <div id="moodChart" class="chart"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Topik yang Dibicarakan</h3><div class="sub">Apa yang sering dibahas anak bersama Edlyn</div><div id="topTopics" class="chips"></div></div>
+      <div class="card"><h3>Catatan Terbaru</h3><div class="sub">Dari percakapan otomatis &amp; tulisan anak</div><div id="lastNotes"></div></div>
+    </div>
+  </section>
+
+  <!-- LAPORAN -->
+  <section id="v-lap" class="view" hidden>
+    <div class="toolbar">
+      <div class="seg" id="lapSeg">
+        <button class="on" data-p="day">Harian</button>
+        <button data-p="week">Mingguan</button>
+        <button data-p="month">Bulanan</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="b-ghost" id="lapPrint">🖨️ Cetak laporan</button>
+      <button class="b-gold" id="lapExport">⬇️ Ekspor teks</button>
+    </div>
+    <div class="card paper" id="lapBody"></div>
+  </section>
+
+  <!-- ANALISA -->
+  <section id="v-ana" class="view" hidden>
+    <div class="grid2">
+      <div class="card"><h3>🧘 Analisa Mental</h3><div class="sub">Dari riwayat suasana hati &amp; kelelahan</div><div id="anaMental"></div></div>
+      <div class="card"><h3>💚 Analisa Moral</h3><div class="sub">Dari kebiasaan jujur, tertib, dan refleksi harian</div><div id="anaMoral"></div></div>
+      <div class="card"><h3>Character Building — Karakter</h3><div class="sub">Konsistensi, tanggung jawab, dan kebiasaan belajar</div><div id="anaKarakter"></div></div>
+      <div class="card"><h3>🌍 Wawasan &amp; Pola Pikir</h3><div class="sub">Keseimbangan otak kiri–kanan dari materi yang dipelajari</div><div id="anaPikir"></div></div>
+    </div>
+    <div class="hint">Analisa dibangun dari data yang tersedia di perangkat (diary, catatan, topik, mood). Untuk pengukuran lebih dalam (konseling), tetap lakukan dialog langsung dengan anak.</div>
+  </section>
+
+  <!-- DATA -->
+  <section id="v-data" class="view" hidden>
+    <div class="card">
+      <h3>Sumber Data Anak</h3>
+      <div class="sub">Aplikasi ini membaca data dari perangkat yang sama; atau impor berkas ekspor dari aplikasi anak</div>
+      <div id="srcInfo" class="hint"></div>
+      <div class="toolbar">
+        <button class="b-ghost" id="btnRead">⟳ Baca data perangkat ini</button>
+        <button class="b-ghost" id="btnImport">⬆️ Impor berkas .json / .txt</button>
+        <input type="file" id="fileIn" accept=".json,.txt" hidden>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Statistik Mentah</h3>
+      <div id="rawStats"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Edlyn DG Course · data tersimpan lokal · aplikasi orang tua (PWA — pasang dari menu browser: “Tambahkan ke layar utama”) · v1.0</footer>
+<script src="papp.js"></script>
+</body>
+</html>

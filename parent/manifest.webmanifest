@@ -1,0 +1,15 @@
+{
+  "name": "Edlyn — Laporan Orang Tua",
+  "short_name": "Edlyn Orang Tua",
+  "description": "Laporan pendampingan belajar anak: hasil belajar, analisa mental, moral, dan karakter.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3efe6",
+  "theme_color": "#1b2a4a",
+  "lang": "id",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

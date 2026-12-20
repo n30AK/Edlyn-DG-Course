@@ -3,7 +3,7 @@
    Bukan sekadar tutor: pendamping harian yang ngobrol, menanam
    pelajaran lewat percakapan, melucu sesuai karakter, mencatat
    diary, menganalisa emosi, menyapa inisiatif, dan menyusun
-   laporan untuk orang tua. Semua lokal (offline-first).
+   data pendampingan untuk aplikasi orang tua. Semua lokal (offline-first).
    ============================================================ */
 window.Companion = (function () {
   "use strict";
@@ -113,8 +113,7 @@ window.Companion = (function () {
     const list = (m[track] && m[track].length ? m[track] : (m.IPS || m.IPA)).slice(0, 3);
     const head = `📎 <b>Sentilan pelajaran — jalur ${track}</b>: obrolan soal <b>${esc(m.gist)}</b> ini nyambung ke pelajaranmu:`;
     const body = list.map(x => `• ${esc(x)}`).join("<br>");
-    return head + "<br>" + body +
-      `<br><i>Pelajaran dipancing lewat percakapan sehari-hari biar nempel sampai tua — ingat ya!</i>`;
+    return head + "<br>" + body;
   }
 
   /* ================= JOKES SEGAR (dipilih sesuai karakter) ================= */
@@ -206,10 +205,9 @@ window.Companion = (function () {
     const mood = day.moodN ? moodLabel(day.moodSum / day.moodN) : "netral";
     const topics = Object.keys(day.topics || {});
     const parts = [];
-    parts.push(`Hari ini kamu mengobrol ${day.userMsgs || 0} pesan dengan Edlyn (mood: ${mood}).`);
-    if (topics.length) parts.push(`Topik hari ini: ${topics.join(", ")}.`);
-    if ((day.lessons || []).length) parts.push(`Pelajaran diperkuat: ${day.lessons.length} topik lewat percakapan.`);
-    if (day.jokes) parts.push(`Tawa hari ini: ${day.jokes} joke.`);
+    parts.push(`Ngobrol ${day.userMsgs || 0} kali bareng Edlyn hari ini — lagi ${mood}.`);
+    if (topics.length) parts.push(`Topiknya lagi: ${topics.join(", ")}.`);
+    if (day.jokes) parts.push(`Sempat ketawa ${day.jokes} kali. 😉`);
     if (day.note) parts.push(`Catatan kamu: “${day.note}”`);
     return parts.join(" ");
   }

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edlyn — Enterprise System Management (Admin)</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- ===== GERBANG PIN ===== -->
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <div class="gate-logo">🛠️</div>
+    <h1>Edlyn Enterprise System Management</h1>
+    <p class="gate-sub">Panel Pengembang — ERP · CRM · HRD &amp; Payroll · Accounting · CMS · Multi-Agen AI</p>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN akses (bawaan: edlyn2026)" maxlength="32">
+    <button id="pinBtn" class="btn-primary">Masuk Panel</button>
+    <div id="pinErr" class="gate-err" hidden>PIN salah — coba lagi.</div>
+    <p class="gate-hint">Ubah PIN di menu Pengaturan setelah masuk. Data tersimpan lokal di perangkat ini.</p>
+  </div>
+</div>
+
+<!-- ===== APLIKASI ===== -->
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="side-brand">
+      <span class="sb-mark">E</span>
+      <div><b>EDLYN</b><small>Enterprise System</small></div>
+    </div>
+    <nav id="sideNav" class="side-nav">
+      <div class="nav-cap">Utama</div>
+      <a data-mod="overview" class="on">📊 Ringkasan Eksekutif</a>
+      <div class="nav-cap">Pelanggan &amp; Dampak</div>
+      <a data-mod="crm">👥 CRM — Pengguna</a>
+      <a data-mod="pt">🎓 Laporan Perguruan Tinggi</a>
+      <div class="nav-cap">Konten &amp; Kecerdasan</div>
+      <a data-mod="cms">📚 CMS — Materi &amp; Soal</a>
+      <a data-mod="agents">🤖 Multi-Agen AI</a>
+      <div class="nav-cap">Operasi Perusahaan</div>
+      <a data-mod="erp">🏭 ERP — Operasi &amp; Proyek</a>
+      <a data-mod="hrd">🧑‍💼 HRD &amp; Payroll</a>
+      <a data-mod="acc">🧾 Accounting</a>
+      <a data-mod="tax">🇮🇩 Pajak Indonesia</a>
+      <div class="nav-cap">Pelaporan</div>
+      <a data-mod="reports">📈 Pusat Laporan Enterprise</a>
+      <a data-mod="settings">⚙️ Pengaturan</a>
+    </nav>
+    <div class="side-foot">v1.0 · lokal-first<br>© Edlyn DG Course</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="menuBtn" class="tb-menu">☰</button>
+      <h2 id="modTitle">Ringkasan Eksekutif</h2>
+      <div class="tb-right">
+        <span id="clock" class="tb-clock"></span>
+        <span class="tb-chip">🛠️ Pengembang</span>
+      </div>
+    </header>
+    <div id="content" class="content"><!-- render oleh admin.js --></div>
+  </main>
+</div>
+
+<!-- area cetak khusus -->
+<div id="printArea" class="print-area"></div>
+
+<script src="admin.js"></script>
+</body>
+</html>

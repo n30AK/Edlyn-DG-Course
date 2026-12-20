@@ -997,12 +997,7 @@ input,select{font-family:inherit}
 .rev-item.no .ans{background:rgba(220,38,38,.06);border-color:rgba(220,38,38,.25)}
 #soalModal{z-index:77}
 body.modal-open{overflow:hidden}
-.brain-box{background:linear-gradient(120deg,rgba(91,124,250,.09),rgba(245,165,75,.12));border:1px solid rgba(91,124,250,.18);border-radius:14px;padding:14px 18px;margin-bottom:16px;font-size:14px;line-height:1.6}
-.brain-box h4{margin:0 0 8px;font-size:14.5px}
-.brain-cols{display:grid;grid-template-columns:1fr;gap:10px}
-@media(min-width:760px){.brain-cols{grid-template-columns:1fr 1fr}}
-.brain-card{background:var(--card,#fff);border-radius:10px;padding:10px 13px;border:1px solid rgba(16,24,40,.08);font-size:13.5px}
-.brain-card b{display:block;margin-bottom:4px;font-size:12.5px;color:var(--primary,#5b7cfa)}
+@media(min-width:760px){}
 @media(max-width:640px){.soal-dialog{padding:18px 16px 22px}.soal-dialog.wide{max-width:100%}}
 
 

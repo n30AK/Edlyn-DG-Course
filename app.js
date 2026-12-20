@@ -2173,7 +2173,7 @@ function setMajor(m, announce){
   if (hm) hm.addEventListener("change", () => setMajor(hm.value));
 })();
 
-/* ================= COMPANION WIRING (Diary, Laporan, Kamera, Nama, Inisiatif) ================= */
+/* ================= COMPANION WIRING (Diary, Kamera, Nama, Inisiatif) ================= */
 window.EDLYN_STATE = () => S;
 window.EdlynApp = window.EdlynApp || {};
 window.EdlynApp.voiceMood = m => { Voice.mood = m || { rate: 0, pitch: 0 }; };
@@ -2211,34 +2211,6 @@ window.EdlynApp.voiceState = () => Voice.mood;
       if (ni && ni.value.trim()) { window.Companion.addNote(ni.value.trim()); window.renderDiary(); toast("Catatan tersimpan ke diary ✓"); }
     });
   };
-  window.renderReport = function(period){
-    const out = document.getElementById("reportOut"); if (!out) return;
-    out.innerHTML = window.Companion.buildReport(period || window._rp || "day").html;
-  };
-  document.querySelectorAll(".d-tab").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll(".d-tab").forEach(x => x.classList.toggle("on", x === b));
-    const rep = b.dataset.dtab === "report";
-    const dp = document.getElementById("diaryPane"), rp = document.getElementById("reportPane");
-    if (dp) dp.hidden = rep;
-    if (rp) rp.hidden = !rep;
-    if (rep) window.renderReport(window._rp || "day"); else window.renderDiary();
-  }));
-  document.querySelectorAll(".d-period").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll(".d-period").forEach(x => x.classList.toggle("on", x === b));
-    window._rp = b.dataset.period; window.renderReport(window._rp);
-  }));
-  const pb = document.getElementById("reportPrint");
-  if (pb) pb.addEventListener("click", () => window.print());
-  const eb = document.getElementById("reportExport");
-  if (eb) eb.addEventListener("click", () => {
-    const r = window.Companion.buildReport(window._rp || "day");
-    const blob = new Blob([r.text], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "laporan-edlyn-" + window.Companion.dayKey() + ".txt";
-    a.click(); URL.revokeObjectURL(a.href);
-    toast("Laporan teks diekspor ✓");
-  });
 })();
 (function wireCamera(){
   const btn = document.getElementById("camBtn"), closeBtn = document.getElementById("faceClose");

@@ -15,7 +15,8 @@ const K = {
   pin: "edlyn_admin_pin", users: "edlyn_admin_users", pt: "edlyn_admin_pt",
   tasks: "edlyn_admin_tasks", hrd: "edlyn_admin_hrd", journal: "edlyn_admin_journal",
   po: "edlyn_admin_po", inv: "edlyn_admin_inv", sess: "edlyn_admin_sess",
-  lic: "edlyn_admin_lic", pricing: "edlyn_admin_pricing", audit: "edlyn_admin_audit"
+  lic: "edlyn_admin_lic", pricing: "edlyn_admin_pricing", audit: "edlyn_admin_audit",
+  content: "edlyn_admin_content", proyek: "edlyn_admin_proyek", reg: "edlyn_reg_users"
 };
 const DEF_PIN = "edlyn2026";
 const fmtIDR = n => "Rp" + Math.round(+n || 0).toLocaleString("id-ID");
@@ -131,8 +132,22 @@ const SEED = {
     { t: "18 Des2026 21:04", i: "🎫", a: "lisensi", k: "Kunci EDLYN-PRO-M8D3-RY5K dibuat untuk Dimas Prakoso" },
     { t: "18 Des2026 14:37", i: "🤖", a: "agen", k: "Tugas penambahan soal IPAS Kelas VII dijalankan" },
     { t: "17 Des2026 09:12", i: "💰", a: "harga", k: "Harga Pro diubah menjadi Rp59.000/bln (uji animo tahap1)" }
+  ],
+  konten: [
+    { id: "C-01", judul: "IPAS Kelas VII — Ekosistem", jenis: "Materi", kategori: "IPAS", status: "terbit", ubah: "2026-12-18", isi: "Rantai makanan, jaring-jaring, daur air" },
+    { id: "C-02", judul: "Tryout SNBT Paket5", jenis: "Tryout", kategori: "UTBK", status: "terbit", ubah: "2026-12-15", isi: "2.500 soal + pembahasan" },
+    { id: "C-03", judul: "E-book Fisika — Gelombang", jenis: "E-book", kategori: "Fisika", status: "draft", ubah: "2026-12-19", isi: "Bab lengkap850 kata + diagram" },
+    { id: "C-04", judul: "Bank Soal Matematika Peminatan", jenis: "Soal", kategori: "Matematika", status: "terbit", ubah: "2026-12-12", isi: "620 butir bertingkat" },
+    { id: "C-05", judul: "Simulasi3D Laboratorium Kimia", jenis: "Simulasi3D", kategori: "Kimia", status: "roadmap", ubah: "2026-12-20", isi: "Q12027 — lab virtual WebGL" }
+  ],
+  proyek: [
+    { id: "PR-01", nama: "Migrasi bank soal ke generator", pemilik: "Yusuf", progress: 70, tenggat: "2026-12-31", status: "berjalan" },
+    { id: "PR-02", nama: "APK Laporan Orang Tua v1", pemilik: "Tim", progress: 100, tenggat: "2026-12-20", status: "selesai" },
+    { id: "PR-03", nama: "Simulasi3D kurikulum", pemilik: "Mega", progress: 15, tenggat: "2027-03-01", status: "perencanaan" },
+    { id: "PR-04", nama: "Onboarding Enterprise (bimbel mitra)", pemilik: "Sinta", progress: 45, tenggat: "2027-01-15", status: "berjalan" }
   ]
 };
+
 const COA = [
   { c: "1101", n: "Kas", t: "aset" }, { c: "1102", n: "Bank", t: "aset" },
   { c: "1103", n: "Piutang Usaha", t: "aset" }, { c: "1104", n: "Persediaan", t: "aset" }, { c: "1105", n: "Perlengkapan", t: "aset" },
@@ -294,66 +309,175 @@ RENDER.overview = function () {
 };
 
 /* ================= CRM ================= */
-let crmQ = "", crmSeg = "Semua";
+let crmQ = "", crmSeg = "Semua", crmTab = "daftar";
 RENDER.crm = function () {
   const users = getUsers();
+  const regs = LS.get(K.reg, []);
   const seg = users.filter(u => crmSeg === "Semua" || u.jalur === crmSeg)
-    .filter(u => !crmQ || (u.nama + u.pt + u.kota).toLowerCase().includes(crmQ.toLowerCase()));
-  $("#content").innerHTML = `
+    .filter(u => !crmQ || (u.nama + u.pt + u.kota + (u.email || "")).toLowerCase().includes(crmQ.toLowerCase()));
+  let body = "";
+  if (crmTab === "daftar") {
+    body = `
   <div class="stat-strip">
     <div class="mini">Total<b>${users.length}</b></div>
     <div class="mini">IPA<b>${users.filter(u => u.jalur === "IPA").length}</b></div>
     <div class="mini">IPS<b>${users.filter(u => u.jalur === "IPS").length}</b></div>
     <div class="mini">Aktif ≤1 hari<b>${users.filter(u => u.aktif <= 1).length}</b></div>
     <div class="mini">Puas (mood>+1)<b>${users.filter(u => u.mood > 1).length}</b></div>
+    <div class="mini">Pendaftar web<b>${regs.length}</b></div>
   </div>
   <div class="toolbar">
-    <input class="search" id="crmSearch" placeholder="Cari nama / kampus / kota…" value="${esc(crmQ)}">
+    <input class="search" id="crmSearch" placeholder="Cari nama / email / kampus / kota…" value="${esc(crmQ)}">
     <div class="tabs" style="margin:0">
       ${["Semua", "IPA", "IPS"].map(s => `<button class="tab ${crmSeg === s ? "on" : ""}" data-seg="${s}">${s}</button>`).join("")}
     </div>
     <span class="spacer"></span>
-    <button class="btn-ghost btn-sm" id="crmAdd">＋ Tambah Pengguna</button>
     <button class="btn-ghost btn-sm" id="crmCsv">⬇️ CSV</button>
   </div>
   <div class="card" style="padding:6px 8px">
-    <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Jalur</th><th>Kelas</th><th>Kampus Tujuan</th><th>Kota</th><th>Terakhir aktif</th><th>Mood</th><th>Sumber</th><th></th></tr></thead>
+    <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Email</th><th>Jalur</th><th>Kelas</th><th>Kampus Tujuan</th><th>Kota</th><th>Terakhir aktif</th><th>Mood</th><th>Sumber</th><th></th></tr></thead>
     <tbody>${seg.map(u => `<tr>
-      <td>${u.id}</td><td><b>${esc(u.nama)}</b></td>
+      <td>${u.id}</td><td><b>${esc(u.nama)}</b></td><td>${esc(u.email || "—")}</td>
       <td><span class="badge ${u.jalur === "IPA" ? "b-run" : "b-ok"}">${u.jalur}</span></td>
       <td>${u.kelas}</td><td>${esc(u.pt)}</td><td>${esc(u.kota)}</td>
       <td>${u.aktif === 0 ? "hari ini" : u.aktif + " hari lalu"}</td>
       <td>${u.mood >= 0 ? "+" : ""}${u.mood.toFixed(1)}</td><td>${u.sumber}</td>
-      <td><button class="btn-danger" data-del="${u.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="10" class="empty">Tidak ada pengguna yang cocok.</td></tr>`}
+      <td><button class="btn-danger" data-del="${u.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="11" class="empty">Tidak ada pengguna yang cocok.</td></tr>`}
     </tbody></table>
   </div>
-  <div class="hint">CRM memantau pilihan pengguna (jalur, kelas, kampus tujuan) — bahan tolok ukur pengembangan aplikasi. Data contoh; sambungkan ke backend untuk data live seluruh perangkat.</div>`;
-  $("#crmSearch").addEventListener("input", e => { crmQ = e.target.value; RENDER.crm(); $("#crmSearch").focus(); });
+  <div class="hint">CRM memantau pilihan pengguna (jalur, kelas, kampus tujuan) — bahan tolok ukur pengembangan aplikasi. Tambah pengguna lewat tab <b>Tambah Pengguna</b>; laporan lengkap di tab <b>Laporan</b>.</div>`;
+  } else if (crmTab === "tambah") {
+    body = `
+  <div class="grid g2">
+    <div class="card">
+      <h3>➕ Formulir Tambah Pengguna</h3>
+      <div class="sub">Data lengkap — dipakai untuk segmentasi &amp; laporan CRM</div>
+      <div class="form-row">
+        <div class="fld"><label>Nama lengkap *</label><input id="cNama" placeholder="Alya Rahmadani"></div>
+        <div class="fld"><label>Email</label><input id="cEmail" type="email" placeholder="nama@email.com"></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Kelas</label><select id="cKelas"><option>X</option><option>XI</option><option selected>XII</option></select></div>
+        <div class="fld"><label>Jalur</label><select id="cJalur"><option selected>IPA</option><option>IPS</option></select></div>
+        <div class="fld"><label>Sumber</label><select id="cSumber">${["Organik", "Sekolah", "Referal", "Iklan", "Manual", "Website"].map(s => `<option>${s}</option>`).join("")}</select></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Kampus tujuan</label><input id="cPt" placeholder="Universitas Airlangga"></div>
+        <div class="fld"><label>Kota kampus</label><input id="cKota" placeholder="Surabaya"></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Asal sekolah</label><input id="cSekolah" placeholder="SMA Negeri1 …"></div>
+        <div class="fld"><label>Catatan</label><input id="cCatatan" placeholder="opsional — minat, beasiswa, dsb"></div>
+      </div>
+      <button class="btn-primary" id="cSave">Simpan Pengguna</button>
+      <div id="cMsg" class="hint" style="margin-top:10px">Kolom bertanda * wajib diisi.</div>
+    </div>
+    <div class="card">
+      <h3>🕘10 Pendaftaran Terakhir</h3>
+      <div class="sub">Termasuk yang datang dari landing page (Website)</div>
+      <table class="tbl"><thead><tr><th>Nama</th><th>Sumber</th><th>Tanggal</th></tr></thead>
+      <tbody>${users.slice().reverse().slice(0, 10).map(u => `<tr><td><b>${esc(u.nama)}</b></td><td>${u.sumber}</td><td>${u.daftar}</td></tr>`).join("")}</tbody></table>
+      <div class="hint" style="margin-top:10px">Pendaftar dari website (landing page) masuk otomatis lewat tab Laporan — terhubung ke modul autentikasi <b>auth.html</b>.</div>
+    </div>
+  </div>`;
+  } else {
+    /* ---- LAPORAN CRM + CETAK ---- */
+    const bySumber = {};
+    users.forEach(u => bySumber[u.sumber] = (bySumber[u.sumber] || 0) + 1);
+    const byBulan = {};
+    users.forEach(u => { const b = (u.daftar || "").slice(0, 7); if (b) byBulan[b] = (byBulan[b] || 0) + 1; });
+    const bulan = Object.entries(byBulan).sort().slice(-6);
+    const maxB = Math.max(1, ...bulan.map(b => b[1]));
+    const byKampus = {};
+    users.forEach(u => { if (u.pt && u.pt !== "—") byKampus[u.pt] = (byKampus[u.pt] || 0) + 1; });
+    const topK = Object.entries(byKampus).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxK = topK.length ? topK[0][1] : 1;
+    const moodAvg = users.reduce((a, u) => a + u.mood, 0) / (users.length || 1);
+    body = `
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi"><div class="k-label">Total Pengguna</div><div class="k-value">${fmtN(users.length)}</div><div class="k-delta">${regs.length} pendaftar website</div></div>
+    <div class="kpi green"><div class="k-label">Rata-rata Mood</div><div class="k-value">${moodAvg >= 0 ? "+" : ""}${moodAvg.toFixed(1)}</div><div class="k-delta">skala −4…+4</div></div>
+    <div class="kpi amber"><div class="k-label">Sumber Teratas</div><div class="k-value" style="font-size:18px">${Object.entries(bySumber).sort((a, b) => b[1] - a[1])[0]?.[0] || "—"}</div><div class="k-delta">akuisisi terbanyak</div></div>
+    <div class="kpi"><div class="k-label">Retensi Aktif ≤1 Hari</div><div class="k-value">${users.filter(u => u.aktif <= 1).length}</div><div class="k-delta">dari ${users.length} pengguna</div></div>
+  </div>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card"><h3>📈 Pendaftaran per Bulan</h3><div class="sub">Pertumbuhan pengguna — tolok ukur animo</div>
+      ${bulan.map(([b, n]) => `<div class="bar-row"><span class="bl">${b}</span><span class="bt"><span class="bf" style="width:${(n / maxB) * 100}%"></span></span><span class="bv">${n}</span></div>`).join("") || `<div class="empty">Belum ada data.</div>`}
+    </div>
+    <div class="card"><h3>🎯 Sumber Akuisisi</h3><div class="sub">Dari mana pengguna datang</div>
+      ${Object.entries(bySumber).sort((a, b) => b[1] - a[1]).map(([s, n]) => `<div class="bar-row"><span class="bl">${s}</span><span class="bt"><span class="bf" style="width:${(n / users.length) * 100}%;background:linear-gradient(90deg,#7c3aed,#4f8cff)"></span></span><span class="bv">${n}</span></div>`).join("")}
+    </div>
+  </div>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card"><h3>🏫 Top Kampus Tujuan</h3><div class="sub">Pilihan pengguna — bahan pengembangan konten</div>
+      ${topK.map(([k, n]) => `<div class="bar-row"><span class="bl" title="${esc(k)}">${esc(k)}</span><span class="bt"><span class="bf" style="width:${(n / maxK) * 100}%;background:linear-gradient(90deg,#22c55e,#84cc16)"></span></span><span class="bv">${n}</span></div>`).join("") || `<div class="empty">Belum ada.</div>`}
+    </div>
+    <div class="card"><h3>🌐 Pendaftar Website (Landing Page)</h3><div class="sub">Registrasi dari auth.html — memantau pertumbuhan nyata</div>
+      <table class="tbl"><thead><tr><th>Nama</th><th>Email</th><th>Kelas</th><th>Jalur</th><th>Daftar</th><th>Terakhir</th></tr></thead>
+      <tbody>${regs.slice().reverse().map(r => `<tr><td><b>${esc(r.nama)}</b></td><td>${esc(r.email)}</td><td>${r.kelas}</td><td><span class="badge ${r.jalur === "IPA" ? "b-run" : "b-ok"}">${r.jalur}</span></td><td>${r.terdaftar}</td><td>${r.last || "—"}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada pendaftar website.</td></tr>`}</tbody></table>
+    </div>
+  </div>
+  <div class="toolbar"><span class="spacer"></span>
+    <button class="btn-ghost btn-sm" id="crmCsv2">⬇️ CSV</button>
+    <button class="btn-primary btn-sm" id="crmPrint">🖨️ Cetak Laporan CRM</button>
+  </div>`;
+  }
+  $("#content").innerHTML = `
+  <div class="tabs">
+    <button class="tab ${crmTab === "daftar" ? "on" : ""}" data-crm="daftar">👥 Daftar Pengguna</button>
+    <button class="tab ${crmTab === "tambah" ? "on" : ""}" data-crm="tambah">➕ Tambah Pengguna</button>
+    <button class="tab ${crmTab === "laporan" ? "on" : ""}" data-crm="laporan">📊 Laporan CRM</button>
+  </div>${body}`;
+  $$("#content [data-crm]").forEach(b => b.addEventListener("click", () => { crmTab = b.dataset.crm; RENDER.crm(); }));
+  const s = $("#crmSearch");
+  if (s) s.addEventListener("input", e => { crmQ = e.target.value; RENDER.crm(); $("#crmSearch").focus(); });
   $$(".tab[data-seg]").forEach(b => b.addEventListener("click", () => { crmSeg = b.dataset.seg; RENDER.crm(); }));
-  $("#crmCsv").addEventListener("click", () => csvDownload("crm-pengguna.csv",
-    [["ID", "Nama", "Jalur", "Kelas", "Kampus Tujuan", "Kota", "Aktif(hari)", "Mood", "Sumber", "Daftar"],
-    ...seg.map(u => [u.id, u.nama, u.jalur, u.kelas, u.pt, u.kota, u.aktif, u.mood, u.sumber, u.daftar])]));
-  $("#crmAdd").addEventListener("click", () => {
-    const nama = prompt("Nama pengguna baru:"); if (!nama) return;
-    const jalur = prompt("Jalur (IPA/IPS):", "IPA"); if (!jalur) return;
-    const pt = prompt("Kampus tujuan:", "Universitas Airlangga") || "—";
-    const u = { id: "U-" + (1000 + getUsers().length + 1), nama, jalur: jalur.toUpperCase() === "IPS" ? "IPS" : "IPA", kelas: "XII", pt, kota: "—", aktif: 0, mood: 0, sumber: "Manual", daftar: dayStr() };
-    const all = getUsers(); all.push(u); LS.set(K.users, all); RENDER.crm(); toast("Pengguna ditambahkan ✓");
+  const dl = $("#crmCsv"); if (dl) dl.addEventListener("click", () => csvDownload("crm-pengguna.csv", csvCRM(users)));
+  const dl2 = $("#crmCsv2"); if (dl2) dl2.addEventListener("click", () => csvDownload("laporan-crm.csv", csvCRM(users)));
+  const pr = $("#crmPrint");
+  if (pr) pr.addEventListener("click", () => printHTML("Laporan CRM — Edlyn Enterprise", `
+    <h2>Laporan CRM</h2><p>Total pengguna: <b>${users.length}</b> · Pendaftar website: <b>${regs.length}</b> · Mood rata-rata: <b>${moodAvg.toFixed(1)}</b></p>
+    <h4>Sumber akuisisi</h4><table><tr><th>Sumber</th><th>Jumlah</th></tr>${Object.entries(bySumber).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <h4>Top kampus tujuan</h4><table><tr><th>Kampus</th><th>Jumlah</th></tr>${topK.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table>
+    <h4>Pendaftar website</h4><table><tr><th>Nama</th><th>Email</th><th>Daftar</th></tr>${regs.map(r => `<tr><td>${esc(r.nama)}</td><td>${esc(r.email)}</td><td>${r.terdaftar}</td></tr>`).join("") || "<tr><td colspan=3>Belum ada</td></tr>"}</table>`));
+  const cs = $("#cSave");
+  if (cs) cs.addEventListener("click", () => {
+    const nama = $("#cNama").value.trim(), email = $("#cEmail").value.trim();
+    if (nama.length < 2) return toast("Nama wajib diisi (min.2 huruf)");
+    const all = getUsers();
+    all.push({
+      id: "U-" + (1000 + all.length + 1), nama, email, kelas: $("#cKelas").value, jalur: $("#cJalur").value,
+      pt: $("#cPt").value.trim() || "—", kota: $("#cKota").value.trim() || "—", aktif: 0, mood: 0,
+      sumber: $("#cSumber").value, daftar: dayStr(), sekolah: $("#cSekolah").value.trim(), catatan: $("#cCatatan").value.trim()
+    });
+    LS.set(K.users, all);
+    logAudit("👥", `Pengguna baru: ${nama} (${$("#cJalur").value})`);
+    toast("Pengguna ditambahkan ✓"); $("#cMsg").innerHTML = `<b>✓ ${esc(nama)}</b> tersimpan — lihat di tab Daftar Pengguna.`;
+    ["cNama", "cEmail", "cPt", "cKota", "cSekolah", "cCatatan"].forEach(i => $("#" + i).value = "");
   });
-  $$("[data-del]").forEach(b => b.addEventListener("click", () => {
+  $$("#content [data-del]").forEach(b => b.addEventListener("click", () => {
     if (!confirm("Hapus pengguna " + b.dataset.del + "?")) return;
-    LS.set(K.users, getUsers().filter(u => u.id !== b.dataset.del)); RENDER.crm(); toast("Pengguna dihapus");
+    LS.set(K.users, getUsers().filter(u => u.id !== b.dataset.del));
+    logAudit("🗑️", "Pengguna " + b.dataset.del + " dihapus");
+    RENDER.crm(); toast("Pengguna dihapus");
   }));
 };
-
+function csvCRM(users) {
+  return [["ID", "Nama", "Email", "Jalur", "Kelas", "Kampus Tujuan", "Kota", "Aktif(hari)", "Mood", "Sumber", "Daftar"],
+    ...users.map(u => [u.id, u.nama, u.email || "", u.jalur, u.kelas, u.pt, u.kota, u.aktif, u.mood, u.sumber, u.daftar])];
+}
 /* ================= PERGURUAN TINGGI ================= */
+let ptTab = "rekap", ptEditId = "";
 RENDER.pt = function () {
   const rows = getPT();
   const byPT = {};
   rows.forEach(r => { byPT[r.pt] = (byPT[r.pt] || 0) + 1; });
   const sorted = Object.entries(byPT).sort((a, b) => b[1] - a[1]);
   const max = sorted.length ? sorted[0][1] : 1;
-  $("#content").innerHTML = `
+  const ed = ptEditId ? rows.find(r => r.id === ptEditId) : null;
+  let body = "";
+  if (ptTab === "rekap") {
+    body = `
   <div class="grid g4" style="margin-bottom:16px">
     <div class="kpi"><div class="k-label">Total Diterima Terekam</div><div class="k-value">${rows.length}</div><div class="k-delta">seluruh tahun</div></div>
     <div class="kpi green"><div class="k-label">Tahun Ajaran2026</div><div class="k-value">${rows.filter(r => r.tahun === 2026).length}</div><div class="k-delta">SNBP · SNBT · Mandiri</div></div>
@@ -365,6 +489,9 @@ RENDER.pt = function () {
       <h3>🎓 Rekap Penerimaan per Kampus</h3>
       <div class="sub">Berapa pengguna aplikasi masuk ke perguruan tinggi mana</div>
       ${sorted.map(([p, n]) => `<div class="bar-row"><span class="bl" title="${esc(p)}">${esc(p)}</span><span class="bt"><span class="bf" style="width:${(n / max) * 100}%"></span></span><span class="bv">${n}</span></div>`).join("") || `<div class="empty">Belum ada data.</div>`}
+      <div class="toolbar" style="margin-top:12px"><span class="spacer"></span>
+        <button class="btn-ghost btn-sm" id="ptCsv">⬇️ CSV</button>
+        <button class="btn-ghost btn-sm" id="ptPrint">🖨️ Cetak Rekap</button></div>
     </div>
     <div class="card">
       <h3>✍️ Catat Penerimaan Baru</h3>
@@ -379,29 +506,90 @@ RENDER.pt = function () {
         <div class="fld"><label>Jalur Masuk</label><select id="ptJalur"><option>SNBP</option><option>SNBT</option><option>Mandiri</option><option>UTBK lain</option></select></div>
         <button class="btn-primary" id="ptSave" style="flex:0">Simpan</button>
       </div>
-      <h3 style="margin-top:14px">🧾 Daftar</h3>
-      <table class="tbl"><thead><tr><th>Nama</th><th>PT</th><th>Prodi</th><th>Tahun</th><th>Jalur</th><th></th></tr></thead>
-      <tbody>${rows.slice().reverse().map(r => `<tr><td><b>${esc(r.nama)}</b></td><td>${esc(r.pt)}</td><td>${esc(r.prodi)}</td><td>${r.tahun}</td><td><span class="badge b-info">${r.jalur}</span></td>
-        <td><button class="btn-danger" data-delpt="${r.id}">×</button></td></tr>`).join("")}</tbody></table>
-      <div class="toolbar" style="margin-top:12px"><span class="spacer"></span><button class="btn-ghost btn-sm" id="ptCsv">⬇️ CSV</button><button class="btn-ghost btn-sm" id="ptPrint">🖨️ Cetak</button></div>
+      <div class="hint">Untuk ubah/hapus data, buka tab <b>Kelola Data</b>.</div>
     </div>
   </div>`;
-  $("#ptSave").addEventListener("click", () => {
+  } else {
+    body = `
+  <div class="grid g2">
+    <div class="card">
+      <h3>${ed ? "✏️ Ubah Data Penerimaan — " + esc(ed.id) : "➕ Tambah Penerimaan"}</h3>
+      <div class="sub">Formulir lengkap: mahasiswa, kampus, prodi, tahun, jalur masuk</div>
+      <div class="form-row">
+        <div class="fld"><label>Nama mahasiswa *</label><input id="ePtNama" value="${ed ? esc(ed.nama) : ""}"></div>
+        <div class="fld"><label>Perguruan Tinggi *</label><input id="ePtKampus" value="${ed ? esc(ed.pt) : ""}" placeholder="Universitas …"></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Program Studi</label><input id="ePtProdi" value="${ed ? esc(ed.prodi) : ""}"></div>
+        <div class="fld"><label>Tahun masuk</label><input id="ePtTahun" type="number" value="${ed ? ed.tahun : 2026}"></div>
+        <div class="fld"><label>Jalur</label><select id="ePtJalur">${["SNBP", "SNBT", "Mandiri", "UTBK lain"].map(j => `<option ${ed && ed.jalur === j ? "selected" : ""}>${j}</option>`).join("")}</select></div>
+      </div>
+      <div class="toolbar"><button class="btn-primary" id="ePtSave">${ed ? "Simpan Perubahan" : "Tambah Data"}</button>
+        ${ed ? `<button class="btn-ghost" id="ePtCancel">Batal</button>` : ""}
+        <span class="spacer"></span>
+        <button class="btn-ghost btn-sm" id="ePtCsv">⬇️ CSV</button>
+        <button class="btn-ghost btn-sm" id="ePtPrint">🖨️ Cetak</button></div>
+    </div>
+    <div class="card">
+      <h3>🗂️ Kelola Data (${rows.length} baris)</h3>
+      <div class="sub">Ubah &amp; hapus data penerimaan</div>
+      <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>PT</th><th>Prodi</th><th>Tahun</th><th>Jalur</th><th></th></tr></thead>
+      <tbody>${rows.slice().reverse().map(r => `<tr>
+        <td>${r.id}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.pt)}</td><td>${esc(r.prodi)}</td><td>${r.tahun}</td>
+        <td><span class="badge b-info">${r.jalur}</span></td>
+        <td><button class="btn-ghost btn-sm" data-editpt="${r.id}">Ubah</button> <button class="btn-danger" data-delpt="${r.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">Belum ada data.</td></tr>`}</tbody></table>
+    </div>
+  </div>`;
+  }
+  $("#content").innerHTML = `
+  <div class="tabs">
+    <button class="tab ${ptTab === "rekap" ? "on" : ""}" data-pttab="rekap">📈 Rekap &amp; Tambah</button>
+    <button class="tab ${ptTab === "kelola" ? "on" : ""}" data-pttab="kelola">🗂️ Kelola (Edit / Hapus)</button>
+  </div>${body}`;
+  $$("#content [data-pttab]").forEach(b => b.addEventListener("click", () => { ptTab = b.dataset.pttab; ptEditId = ""; RENDER.pt(); }));
+  const saveNew = $("#ptSave");
+  if (saveNew) saveNew.addEventListener("click", () => {
     const nama = $("#ptNama").value.trim(), pt = $("#ptNama2").value.trim(), prodi = $("#ptProdi").value.trim();
     if (!nama || !pt) return toast("Nama & PT wajib diisi");
     const all = getPT();
     all.push({ id: "P-" + String(all.length + 1).padStart(2, "0"), nama, pt, prodi: prodi || "—", tahun: +$("#ptTahun").value || 2026, jalur: $("#ptJalur").value });
-    LS.set(K.pt, all); RENDER.pt(); toast("Penerimaan tercatat ✓");
+    LS.set(K.pt, all);
+    logAudit("🎓", `Penerimaan baru: ${nama} → ${pt}`);
+    RENDER.pt(); toast("Penerimaan tercatat ✓");
   });
-  $$("[data-delpt]").forEach(b => b.addEventListener("click", () => {
-    LS.set(K.pt, getPT().filter(r => r.id !== b.dataset.delpt)); RENDER.pt();
+  const eSave = $("#ePtSave");
+  if (eSave) eSave.addEventListener("click", () => {
+    const nama = $("#ePtNama").value.trim(), pt = $("#ePtKampus").value.trim();
+    if (!nama || !pt) return toast("Nama & PT wajib diisi");
+    const all = getPT();
+    if (ptEditId) {
+      const r = all.find(x => x.id === ptEditId);
+      Object.assign(r, { nama, pt, prodi: $("#ePtProdi").value.trim() || "—", tahun: +$("#ePtTahun").value || 2026, jalur: $("#ePtJalur").value });
+      logAudit("✏️", `Data penerimaan ${ptEditId} diperbarui`);
+      toast("Perubahan tersimpan ✓"); ptEditId = "";
+    } else {
+      all.push({ id: "P-" + String(all.length + 1).padStart(2, "0"), nama, pt, prodi: $("#ePtProdi").value.trim() || "—", tahun: +$("#ePtTahun").value || 2026, jalur: $("#ePtJalur").value });
+      logAudit("🎓", `Penerimaan baru: ${nama} → ${pt}`);
+      toast("Data ditambahkan ✓");
+    }
+    LS.set(K.pt, all); RENDER.pt();
+  });
+  const eCancel = $("#ePtCancel"); if (eCancel) eCancel.addEventListener("click", () => { ptEditId = ""; RENDER.pt(); });
+  $$("#content [data-editpt]").forEach(b => b.addEventListener("click", () => { ptEditId = b.dataset.editpt; ptTab = "kelola"; RENDER.pt(); }));
+  $$("#content [data-delpt]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Hapus data " + b.dataset.delpt + "?")) return;
+    LS.set(K.pt, getPT().filter(r => r.id !== b.dataset.delpt));
+    logAudit("🗑️", "Data penerimaan " + b.dataset.delpt + " dihapus");
+    if (ptEditId === b.dataset.delpt) ptEditId = "";
+    RENDER.pt(); toast("Data dihapus");
   }));
-  $("#ptCsv").addEventListener("click", () => csvDownload("laporan-perguruan-tinggi.csv",
-    [["Nama", "PT", "Prodi", "Tahun", "Jalur"], ...rows.map(r => [r.nama, r.pt, r.prodi, r.tahun, r.jalur])]));
-  $("#ptPrint").addEventListener("click", () => printHTML("Laporan Penerimaan Perguruan Tinggi",
-    `<table><tr><th>Nama</th><th>PT</th><th>Prodi</th><th>Tahun</th><th>Jalur</th></tr>${rows.map(r => `<tr><td>${esc(r.nama)}</td><td>${esc(r.pt)}</td><td>${esc(r.prodi)}</td><td>${r.tahun}</td><td>${r.jalur}</td></tr>`).join("")}</table>`));
+  const dl = $("#ptCsv") || $("#ePtCsv");
+  if (dl) dl.addEventListener("click", () => csvDownload("laporan-perguruan-tinggi.csv",
+    [["ID", "Nama", "PT", "Prodi", "Tahun", "Jalur"], ...rows.map(r => [r.id, r.nama, r.pt, r.prodi, r.tahun, r.jalur])]));
+  const pr = $("#ptPrint") || $("#ePtPrint");
+  if (pr) pr.addEventListener("click", () => printHTML("Laporan Penerimaan Perguruan Tinggi",
+    `<table><tr><th>ID</th><th>Nama</th><th>PT</th><th>Prodi</th><th>Tahun</th><th>Jalur</th></tr>${rows.map(r => `<tr><td>${r.id}</td><td>${esc(r.nama)}</td><td>${esc(r.pt)}</td><td>${esc(r.prodi)}</td><td>${r.tahun}</td><td>${r.jalur}</td></tr>`).join("")}</table>`));
 };
-
 /* ================= CMS ================= */
 let contentReady = false;
 function ensureContent() {
@@ -412,45 +600,189 @@ function ensureContent() {
     const s = document.createElement("script"); s.src = f; s.onload = res; s.onerror = res; document.head.appendChild(s);
   })), Promise.resolve()).then(() => { contentReady = true; return true; });
 }
+let cmsTab = "statistik", cmsEditId = "";
+const getKonten = () => store(K.content, SEED.konten);
 RENDER.cms = function () {
-  $("#content").innerHTML = `<div class="card"><h3>📚 Memuat pustaka konten…</h3><div class="sub">Membaca statistik nyata dari generator soal, e-book, dan tryout.</div></div>`;
-  ensureContent().then(() => {
-    let stats = [];
-    try {
-      const G = window.EdlynGen, D = window.EDLYN;
-      const st = G.stats();
-      const books = G.genBooks ? G.genBooks().length : 0;
-      const ebooks = D.EBOOKS.length;
-      let bab = 0;
-      try { (window.EdlynContent.BOOK_TITLES ? Object.values(window.EdlynContent.BOOK_TITLES) : []).forEach(a => bab += a.length); } catch (e) {}
-      const tryouts = D.TRYOUTS.reduce((a, t) => a + (t.size || 2500), 0);
-      stats = [
-        ["Soal Bank Soal7 Tahun", st.bankTotal, "7 tahun ·18 mapel"],
-        ["Soal Ujian Kelas (generator)", Object.keys(st.perMapel || {}).length * 120, "±120/mapel X–XII"],
-        ["Butir Tryout (semua paket)", tryouts, D.TRYOUTS.length + " paket ×2.500"],
-        ["Judul E-Book", books + ebooks, "kategori + manual"],
-        ["Bab Tersusun", bab, "prosa ±700–900 kata"],
-        ["Diagrams (SVG)", D.DIAGRAMS ? D.DIAGRAMS.length : 0, "kontekstual tiap bab"]
-      ];
-    } catch (e) {
-      stats = [["Konten", "—", "pustaka tidak termuat: " + e.message]];
-    }
-    const tasks = getTasks().filter(t => /soal|materi|bab|e-book|kurikulum/i.test(t.jenis + " " + t.objek));
+  if (cmsTab === "statistik") {
     $("#content").innerHTML = `
-    <div class="grid g3" style="margin-bottom:16px">
-      ${stats.map(([n, v, d]) => `<div class="kpi"><div class="k-label">${n}</div><div class="k-value">${fmtN(v)}</div><div class="k-delta">${d}</div></div>`).join("")}
+    <div class="tabs">
+      <button class="tab on" data-cmstab="statistik">📊 Statistik</button>
+      <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
+      <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
     </div>
-    <div class="card" style="margin-bottom:16px">
-      <h3>📝 Antrean Perubahan Konten (CMS)</h3>
-      <div class="sub">Tugas yang dikirim Multi-Agen AI untuk menambah/memperbarui materi &amp; soal</div>
-      <table class="tbl"><thead><tr><th>ID</th><th>Jenis</th><th>Objek</th><th>Catatan</th><th>Status</th><th>Dibuat</th></tr></thead>
-      <tbody>${tasks.map(t => `<tr><td>${t.id}</td><td>${esc(t.jenis)}</td><td><b>${esc(t.objek)}</b></td><td>${esc(t.catatan)}</td>
-        <td><span class="badge ${t.status === "selesai" ? "b-ok" : t.status === "berjalan" ? "b-run" : "b-wait"}">${t.status}</span></td><td>${t.dibuat}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada tugas.</td></tr>`}</tbody></table>
+    <div class="card"><h3>📚 Memuat pustaka konten…</h3><div class="sub">Membaca statistik nyata dari generator soal, e-book, dan tryout.</div></div>`;
+    wireCmsTabs();
+    ensureContent().then(() => {
+      if (cmsTab !== "statistik") return;
+      let stats = [];
+      try {
+        const G = window.EdlynGen, D = window.EDLYN;
+        const st = G.stats();
+        const books = G.genBooks ? G.genBooks().length : 0;
+        const ebooks = D.EBOOKS.length;
+        let bab = 0;
+        try { (window.EdlynContent.BOOK_TITLES ? Object.values(window.EdlynContent.BOOK_TITLES) : []).forEach(a => bab += a.length); } catch (e) {}
+        const tryouts = D.TRYOUTS.reduce((a, t) => a + (t.size || 2500), 0);
+        stats = [
+          ["Soal Bank Soal7 Tahun", st.bankTotal, "7 tahun ·18 mapel"],
+          ["Soal Ujian Kelas (generator)", Object.keys(st.perMapel || {}).length * 120, "±120/mapel X–XII"],
+          ["Butir Tryout (semua paket)", tryouts, D.TRYOUTS.length + " paket ×2.500"],
+          ["Judul E-Book", books + ebooks, "kategori + manual"],
+          ["Bab Tersusun", bab, "prosa ±700–900 kata"],
+          ["Diagrams (SVG)", D.DIAGRAMS ? D.DIAGRAMS.length : 0, "kontekstual tiap bab"]
+        ];
+      } catch (e) {
+        stats = [["Konten", "—", "pustaka tidak termuat: " + e.message]];
+      }
+      const tasks = getTasks().filter(t => /soal|materi|bab|e-book|kurikulum/i.test(t.jenis + " " + t.objek));
+      $("#content").innerHTML = `
+      <div class="tabs">
+        <button class="tab on" data-cmstab="statistik">📊 Statistik</button>
+        <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
+        <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
+        <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+      </div>
+      <div class="grid g3" style="margin-bottom:16px">
+        ${stats.map(([n, v, d]) => `<div class="kpi"><div class="k-label">${n}</div><div class="k-value">${fmtN(v)}</div><div class="k-delta">${d}</div></div>`).join("")}
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>📝 Antrean Perubahan Konten (CMS)</h3>
+        <div class="sub">Tugas yang dikirim Multi-Agen AI untuk menambah/memperbarui materi &amp; soal</div>
+        <table class="tbl"><thead><tr><th>ID</th><th>Jenis</th><th>Objek</th><th>Catatan</th><th>Status</th><th>Dibuat</th></tr></thead>
+        <tbody>${tasks.map(t => `<tr><td>${t.id}</td><td>${esc(t.jenis)}</td><td><b>${esc(t.objek)}</b></td><td>${esc(t.catatan)}</td>
+          <td><span class="badge ${t.status === "selesai" ? "b-ok" : t.status === "berjalan" ? "b-run" : "b-wait"}">${t.status}</span></td><td>${t.dibuat}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada tugas.</td></tr>`}</tbody></table>
+      </div>
+      <div class="hint">Angka di atas dihitung langsung dari generator aplikasi (gen.js) — bukan angka mati. Penambahan konten manual lewat tab <b>Tambah / Ubah</b>; pengembangan besar lewat modul <b>Multi-Agen AI</b>.</div>`;
+      wireCmsTabs();
+    });
+    return;
+  }
+  if (cmsTab === "kelola") {
+    const list = getKonten();
+    $("#content").innerHTML = `
+    <div class="tabs">
+      <button class="tab" data-cmstab="statistik">📊 Statistik</button>
+      <button class="tab on" data-cmstab="kelola">🗂️ Kelola Konten</button>
+      <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
     </div>
-    <div class="hint">Angka di atas dihitung langsung dari generator aplikasi (gen.js) — bukan angka mati. Halaman ini tempat memantau; penambahan konten dijalankan lewat modul <b>Multi-Agen AI</b>.</div>`;
-  });
+    <div class="card">
+      <div class="toolbar"><b style="font-size:15px">Kelola Konten (${list.length} item)</b><span class="spacer"></span>
+        <button class="btn-ghost btn-sm" id="cmsCsv">⬇️ CSV</button>
+        <button class="btn-ghost btn-sm" id="cmsPrint">🖨️ Cetak Daftar</button></div>
+      <table class="tbl"><thead><tr><th>ID</th><th>Judul</th><th>Jenis</th><th>Kategori</th><th>Isi Ringkas</th><th>Status</th><th>Ubah</th><th></th></tr></thead>
+      <tbody>${list.map(c => `<tr>
+        <td>${c.id}</td><td><b>${esc(c.judul)}</b></td><td>${c.jenis}</td><td>${c.kategori}</td>
+        <td>${esc(c.isi || "—")}</td>
+        <td><span class="badge ${c.status === "terbit" ? "b-ok" : c.status === "draft" ? "b-wait" : "b-run"}">${c.status}</span></td>
+        <td>${c.ubah}</td>
+        <td><button class="btn-ghost btn-sm" data-cmsedit="${c.id}">Ubah</button>
+            <button class="btn-ghost btn-sm" data-cmstoggle="${c.id}">${c.status === "terbit" ? "Tarik" : "Terbitkan"}</button>
+            <button class="btn-danger" data-cmsdel="${c.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="8" class="empty">Belum ada konten.</td></tr>`}</tbody></table>
+      <div class="hint" style="margin-top:10px">Status: <b>terbit</b> (tampil di aplikasi) · <b>draft</b> (belum tayang) · <b>roadmap</b> (rencana, mis. Simulasi3D).</div>
+    </div>`;
+    $("#cmsCsv").addEventListener("click", () => csvDownload("cms-konten.csv",
+      [["ID", "Judul", "Jenis", "Kategori", "Status", "Ubah"], ...list.map(c => [c.id, c.judul, c.jenis, c.kategori, c.status, c.ubah])]));
+    $("#cmsPrint").addEventListener("click", () => printHTML("Daftar Konten CMS",
+      `<table><tr><th>ID</th><th>Judul</th><th>Jenis</th><th>Status</th></tr>${list.map(c => `<tr><td>${c.id}</td><td>${esc(c.judul)}</td><td>${c.jenis}</td><td>${c.status}</td></tr>`).join("")}</table>`));
+    $$("#content [data-cmsedit]").forEach(b => b.addEventListener("click", () => { cmsEditId = b.dataset.cmsedit; cmsTab = "tambah"; RENDER.cms(); }));
+    $$("#content [data-cmstoggle]").forEach(b => b.addEventListener("click", () => {
+      const all = getKonten(), c = all.find(x => x.id === b.dataset.cmstoggle);
+      c.status = c.status === "terbit" ? "draft" : "terbit"; c.ubah = dayStr();
+      LS.set(K.content, all); logAudit("📚", `Status konten ${c.id} → ${c.status}`); RENDER.cms(); toast("Status diperbarui ✓");
+    }));
+    $$("#content [data-cmsdel]").forEach(b => b.addEventListener("click", () => {
+      if (!confirm("Hapus konten " + b.dataset.cmsdel + "?")) return;
+      LS.set(K.content, getKonten().filter(c => c.id !== b.dataset.cmsdel));
+      logAudit("🗑️", "Konten " + b.dataset.cmsdel + " dihapus"); RENDER.cms(); toast("Konten dihapus");
+    }));
+    wireCmsTabs();
+    return;
+  }
+  if (cmsTab === "tambah") {
+    const ed = cmsEditId ? getKonten().find(c => c.id === cmsEditId) : null;
+    $("#content").innerHTML = `
+    <div class="tabs">
+      <button class="tab" data-cmstab="statistik">📊 Statistik</button>
+      <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
+      <button class="tab on" data-cmstab="tambah">➕ Tambah / Ubah</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>${ed ? "✏️ Ubah Konten — " + ed.id : "➕ Tambah Konten Baru"}</h3>
+        <div class="sub">Materi, soal, tryout, e-book, atau rencana Simulasi3D</div>
+        <div class="fld"><label>Judul *</label><input id="kJudul" value="${ed ? esc(ed.judul) : ""}" placeholder="mis. IPAS Kelas VIII — Sistem Pencernaan"></div>
+        <div class="form-row">
+          <div class="fld"><label>Jenis</label><select id="kJenis">${["Materi", "Soal", "Tryout", "E-book", "Video", "Simulasi3D", "Lainnya"].map(j => `<option ${ed && ed.jenis === j ? "selected" : ""}>${j}</option>`).join("")}</select></div>
+          <div class="fld"><label>Kategori / Mapel</label><input id="kKat" value="${ed ? esc(ed.kategori) : ""}" placeholder="Fisika, IPAS, …"></div>
+          <div class="fld"><label>Status</label><select id="kStat">${["draft", "terbit", "roadmap"].map(s => `<option ${ed && ed.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+        </div>
+        <div class="fld"><label>Isi ringkas / catatan</label><input id="kIsi" value="${ed ? esc(ed.isi || "") : ""}" placeholder="ringkasan bab, jumlah soal, dsb"></div>
+        <div class="toolbar"><button class="btn-primary" id="kSave">${ed ? "Simpan Perubahan" : "Tambah Konten"}</button>
+          ${ed ? `<button class="btn-ghost" id="kCancel">Batal</button>` : ""}</div>
+        <div id="kMsg" class="hint">Kolom judul wajib diisi. Perubahan tercatat di jejak audit.</div>
+      </div>
+      <div class="card">
+        <h3>💡 Panduan Jenis Konten</h3>
+        <div class="sub">Selaras dengan pipeline aplikasi siswa</div>
+        <div class="audit-list">
+          <div class="audit-item"><span class="a-i">📚</span><span class="a-t">Materi</span><span>Bab kelas (prosa700–900 kata + gambar kontekstual)</span></div>
+          <div class="audit-item"><span class="a-i">❓</span><span class="a-t">Soal</span><span>Bank soal per mapel —4.448+ butir bergaransi trik</span></div>
+          <div class="audit-item"><span class="a-i">🎯</span><span class="a-t">Tryout</span><span>Paket2.500 soal (SNBT, UNAS, PSI, …)</span></div>
+          <div class="audit-item"><span class="a-i">📖</span><span class="a-t">E-book</span><span>Judul berbab — target30/kategori</span></div>
+          <div class="audit-item"><span class="a-i">🧊</span><span class="a-t">Simulasi3D</span><span>Modul baru — lihat tab Simulasi3D untuk roadmap</span></div>
+        </div>
+      </div>
+    </div>`;
+    $("#kSave").addEventListener("click", () => {
+      const judul = $("#kJudul").value.trim();
+      if (!judul) return toast("Judul wajib diisi");
+      const all = getKonten();
+      if (cmsEditId) {
+        const c = all.find(x => x.id === cmsEditId);
+        Object.assign(c, { judul, jenis: $("#kJenis").value, kategori: $("#kKat").value.trim() || "—", status: $("#kStat").value, isi: $("#kIsi").value.trim(), ubah: dayStr() });
+        logAudit("📚", `Konten ${c.id} diperbarui: ${judul}`); toast("Konten diperbarui ✓"); cmsEditId = "";
+      } else {
+        all.push({ id: "C-" + String(all.length + 1).padStart(2, "0"), judul, jenis: $("#kJenis").value, kategori: $("#kKat").value.trim() || "—", status: $("#kStat").value, isi: $("#kIsi").value.trim(), ubah: dayStr() });
+        logAudit("📚", `Konten baru: ${judul}`); toast("Konten ditambahkan ✓");
+      }
+      LS.set(K.content, all); cmsTab = "kelola"; RENDER.cms();
+    });
+    const kc = $("#kCancel"); if (kc) kc.addEventListener("click", () => { cmsEditId = ""; RENDER.cms(); });
+    wireCmsTabs();
+    return;
+  }
+  /* ---- SIMULASI3D (roadmap) ---- */
+  const rencana = [
+    ["🧪", "Lab Virtual Kimia", "Reaksi asam-basa, titrasi3D interaktif", "Q12027"],
+    ["🧬", "Model Sel & DNA", "Memutar organel, penyuntingan gen", "Q12027"],
+    ["🌍", "Tata Surya & Bumi", "Orbit planet, tektonik, iklim", "Q22027"],
+    ["⚡", "Lab Fisika Optik", "Cahaya, lensa, spektrum", "Q22027"]
+  ];
+  $("#content").innerHTML = `
+  <div class="tabs">
+    <button class="tab" data-cmstab="statistik">📊 Statistik</button>
+    <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
+    <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
+    <button class="tab on" data-cmstab="sim3d">🧊 Simulasi3D</button>
+  </div>
+  <div class="card">
+    <h3>🧊 Simulasi3D untuk Pelajaran — Modul Mendatang</h3>
+    <div class="sub">Sub modul ini akan menampung simulasi3D (WebGL/Three.js) yang terhubung ke bab materi &amp; soal aplikasi siswa — laboratorium virtual, model3D, dan interaksi langsung.</div>
+    <div class="grid g4">
+      ${rencana.map(([i, n, d, q]) => `<div class="mod-tile" style="flex-direction:column;align-items:flex-start;gap:6px">
+        <span class="m-ico">${i}</span><div><b>${n}</b><small>${d}</small></div>
+        <span class="badge b-wait">Rencana ${q}</span></div>`).join("")}
+    </div>
+    <div class="hint" style="margin-top:14px">Status: perencanaan — konten Simulasi3D sudah bisa dicatat lewat tab <b>Tambah / Ubah</b> (jenis: Simulasi3D, status: roadmap) agar terpantau di antrean CMS. Integrasi WebGL menyusul setelah pilot uji coba pengguna.</div>
+  </div>`;
+  wireCmsTabs();
 };
-
+function wireCmsTabs() {
+  $$("#content [data-cmstab]").forEach(b => b.addEventListener("click", () => { cmsTab = b.dataset.cmstab; RENDER.cms(); }));
+}
 /* ================= MULTI-AGEN AI ================= */
 const AGENTS = [
   { ico: "🧭", nama: "Perute", peran: "Mengarahkan pertanyaan & tugas ke agen paling tepat; menjaga alur kerja antar agen." },
@@ -523,16 +855,21 @@ RENDER.agents = function () {
 };
 
 /* ================= ERP ================= */
+let erpTab = "po";
+const getProyek = () => store(K.proyek, SEED.proyek);
 RENDER.erp = function () {
-  const po = getPO(), inv = getInv();
+  const po = getPO(), inv = getInv(), prj = getProyek();
   const totalPO = po.reduce((a, p) => a + p.harga * p.qty, 0);
   const menunggu = po.filter(p => p.status === "menunggu").reduce((a, p) => a + p.harga * p.qty, 0);
-  $("#content").innerHTML = `
+  const restock = inv.filter(i => i.stok < i.min).length;
+  let body = "";
+  if (erpTab === "po") {
+    body = `
   <div class="grid g4" style="margin-bottom:16px">
     <div class="kpi"><div class="k-label">Nilai PO Aktif</div><div class="k-value" style="font-size:20px">${fmtIDR(totalPO)}</div><div class="k-delta">${po.length} dokumen</div></div>
     <div class="kpi amber"><div class="k-label">Menunggu Persetujuan</div><div class="k-value" style="font-size:20px">${fmtIDR(menunggu)}</div><div class="k-delta">perlu tindakan</div></div>
     <div class="kpi green"><div class="k-label">SLA Layanan</div><div class="k-value">99,8%</div><div class="k-delta">30 hari terakhir</div></div>
-    <div class="kpi"><div class="k-label">Paket Tryout Live</div><div class="k-value">5</div><div class="k-delta">SNBT · UNAS · PSI · …</div></div>
+    <div class="kpi"><div class="k-label">Restock Menyusul</div><div class="k-value">${restock}</div><div class="k-delta">item di bawah minimum</div></div>
   </div>
   <div class="grid g2">
     <div class="card">
@@ -542,30 +879,173 @@ RENDER.erp = function () {
       <tbody>${po.map(p => `<tr><td>${p.id}</td><td>${esc(p.vendor)}</td><td>${esc(p.item)} <small style="color:#8fa1c4">×${p.qty}</small></td>
         <td class="num">${fmtIDR(p.harga * p.qty)}</td>
         <td><span class="badge ${p.status === "menunggu" ? "b-wait" : p.status === "dibayar" || p.status === "disetujui" ? "b-ok" : "b-bad"}">${p.status}</span></td>
-        <td>${p.status === "menunggu" ? `<button class="btn-ghost btn-sm" data-ok="${p.id}">Setujui</button>` : ""}</td></tr>`).join("")}</tbody></table>
-      <div class="toolbar" style="margin-top:12px"><span class="spacer"></span><button class="btn-ghost btn-sm" id="poCsv">⬇️ CSV</button></div>
+        <td>${p.status === "menunggu" ? `<button class="btn-ghost btn-sm" data-ok="${p.id}">Setujui</button> <button class="btn-danger" data-no="${p.id}">Tolak</button>` : ""}
+            <button class="btn-danger" data-delpo="${p.id}">Hapus</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada PO.</td></tr>`}</tbody></table>
+      <div class="toolbar" style="margin-top:12px"><span class="spacer"></span><button class="btn-ghost btn-sm" id="poCsv">⬇️ CSV</button><button class="btn-ghost btn-sm" id="poPrint">🖨️ Cetak</button></div>
     </div>
+    <div class="card">
+      <h3>➕ Tambah Purchase Order</h3>
+      <div class="sub">Pengadaan baru — masuk antrean persetujuan</div>
+      <div class="form-row">
+        <div class="fld"><label>Vendor *</label><input id="poVendor" placeholder="PT Sinar Edukasi"></div>
+        <div class="fld"><label>Barang / Jasa *</label><input id="poItem" placeholder="Lisensi konten …"></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Qty</label><input id="poQty" type="number" value="1" min="1"></div>
+        <div class="fld"><label>Harga satuan (Rp)</label><input id="poHarga" type="number" value="0" min="0"></div>
+        <button class="btn-primary" id="poSave" style="flex:0">Buat PO</button>
+      </div>
+      <div class="hint">Status awal: <b>menunggu</b> — setujui/tolak dari tabel di samping. Audit tercatat otomatis.</div>
+    </div>
+  </div>`;
+  } else if (erpTab === "inv") {
+    body = `
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi"><div class="k-label">Item Inventaris</div><div class="k-value">${inv.length}</div><div class="k-delta">SKU aktif</div></div>
+    <div class="kpi ${restock ? "amber" : "green"}"><div class="k-label">Perlu Restock</div><div class="k-value">${restock}</div><div class="k-delta">di bawah stok minimum</div></div>
+    <div class="kpi green"><div class="k-label">Stok Aman</div><div class="k-value">${inv.length - restock}</div><div class="k-delta">siap operasional</div></div>
+    <div class="kpi"><div class="k-label">Nilai Indikatif</div><div class="k-value" style="font-size:19px">${fmtIDR(inv.reduce((a, i) => a + i.stok * 10000, 0))}</div><div class="k-delta">estimasi Rp10rb/unit</div></div>
+  </div>
+  <div class="grid g2">
     <div class="card">
       <h3>📦 Inventaris &amp; Stok</h3>
       <div class="sub">Kewaspadaan stok minimum otomatis</div>
-      <table class="tbl"><thead><tr><th>Item</th><th class="num">Stok</th><th class="num">Min</th><th>Status</th><th></th></tr></thead>
-      <tbody>${inv.map(i => `<tr><td>${esc(i.nama)}</td><td class="num">${i.stok} ${i.satuan}</td><td class="num">${i.min}</td>
+      <table class="tbl"><thead><tr><th>ID</th><th>Item</th><th class="num">Stok</th><th class="num">Min</th><th>Status</th><th></th></tr></thead>
+      <tbody>${inv.map(i => `<tr><td>${i.id}</td><td><b>${esc(i.nama)}</b></td><td class="num">${i.stok} ${i.satuan}</td><td class="num">${i.min}</td>
         <td><span class="badge ${i.stok < i.min ? "b-bad" : "b-ok"}">${i.stok < i.min ? "restock" : "aman"}</span></td>
-        <td><button class="btn-ghost btn-sm" data-add="${i.id}">+10</button></td></tr>`).join("")}</tbody></table>
+        <td><button class="btn-ghost btn-sm" data-add="${i.id}">+10</button>
+            <button class="btn-ghost btn-sm" data-editinv="${i.id}">Ubah</button>
+            <button class="btn-danger" data-delinv="${i.id}">Hapus</button></td></tr>`).join("")}</tbody></table>
+      <div class="toolbar" style="margin-top:12px"><span class="spacer"></span><button class="btn-ghost btn-sm" id="invCsv">⬇️ CSV</button><button class="btn-ghost btn-sm" id="invPrint">🖨️ Cetak</button></div>
+    </div>
+    <div class="card">
+      <h3>➕ Tambah Item Inventaris</h3>
+      <div class="sub">Barang fisik &amp; digital yang dioperasikan</div>
+      <div class="fld"><label>Nama item *</label><input id="ivNama" placeholder="Voucher tryout"></div>
+      <div class="form-row">
+        <div class="fld"><label>Stok awal</label><input id="ivStok" type="number" value="0" min="0"></div>
+        <div class="fld"><label>Satuan</label><input id="ivSat" value="pcs"></div>
+        <div class="fld"><label>Stok minimum</label><input id="ivMin" type="number" value="10" min="0"></div>
+      </div>
+      <button class="btn-primary" id="ivSave">Tambah Item</button>
+      <div class="hint" style="margin-top:10px">Klik <b>Ubah</b> pada tabel untuk mengubah stok/nama item.</div>
     </div>
   </div>`;
-  $$("[data-ok]").forEach(b => b.addEventListener("click", () => {
+  } else {
+    body = `
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi"><div class="k-label">Total Proyek</div><div class="k-value">${prj.length}</div><div class="k-delta">portofolio operasi</div></div>
+    <div class="kpi green"><div class="k-label">Selesai</div><div class="k-value">${prj.filter(p => p.status === "selesai").length}</div><div class="k-delta">tepat waktu</div></div>
+    <div class="kpi amber"><div class="k-label">Berjalan</div><div class="k-value">${prj.filter(p => p.status === "berjalan").length}</div><div class="k-delta">dalam eksekusi</div></div>
+    <div class="kpi"><div class="k-label">Rata-rata Progres</div><div class="k-value">${Math.round(prj.reduce((a, p) => a + p.progress, 0) / (prj.length || 1))}%</div><div class="k-delta">seluruh proyek</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>🗂️ Proyek Operasional</h3>
+      <div class="sub">Peta jalan pengembangan &amp; operasional</div>
+      <table class="tbl"><thead><tr><th>ID</th><th>Proyek</th><th>Pemilik</th><th>Progres</th><th>Tenggat</th><th>Status</th><th></th></tr></thead>
+      <tbody>${prj.map(p => `<tr><td>${p.id}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.pemilik)}</td>
+        <td style="min-width:130px"><div class="bar-row" style="margin:0"><span class="bt"><span class="bf" style="width:${p.progress}%;background:${p.progress >= 100 ? "linear-gradient(90deg,#22c55e,#84cc16)" : "linear-gradient(90deg,#4f8cff,#7c3aed)"}"></span></span><span class="bv">${p.progress}%</span></div></td>
+        <td>${p.tenggat}</td>
+        <td><span class="badge ${p.status === "selesai" ? "b-ok" : p.status === "berjalan" ? "b-run" : "b-wait"}">${p.status}</span></td>
+        <td><button class="btn-ghost btn-sm" data-prjadd="${p.id}">+10%</button>
+            <button class="btn-danger" data-prjdel="${p.id}">Hapus</button></td></tr>`).join("")}</tbody></table>
+    </div>
+    <div class="card">
+      <h3>➕ Tambah Proyek</h3>
+      <div class="sub">Tugas lintas modul (konten, sistem, pemasaran)</div>
+      <div class="fld"><label>Nama proyek *</label><input id="pjNama" placeholder="Peluncuran harga Pro tahap2"></div>
+      <div class="form-row">
+        <div class="fld"><label>Pemilik</label><input id="pjPemilik" placeholder="Sinta"></div>
+        <div class="fld"><label>Tenggat</label><input id="pjTenggat" type="date" value="2027-01-31"></div>
+        <div class="fld"><label>Status</label><select id="pjStat"><option>perencanaan</option><option>berjalan</option><option>selesai</option></select></div>
+      </div>
+      <button class="btn-primary" id="pjSave">Tambah Proyek</button>
+      <div class="hint" style="margin-top:10px">Progres dinaikkan dari tabel (+10%). Tercatat di jejak audit.</div>
+    </div>
+  </div>`;
+  }
+  $("#content").innerHTML = `
+  <div class="tabs">
+    <button class="tab ${erpTab === "po" ? "on" : ""}" data-erptab="po">🧾 Purchase Order</button>
+    <button class="tab ${erpTab === "inv" ? "on" : ""}" data-erptab="inv">📦 Inventaris</button>
+    <button class="tab ${erpTab === "prj" ? "on" : ""}" data-erptab="prj">🗂️ Proyek</button>
+  </div>${body}`;
+  $$("#content [data-erptab]").forEach(b => b.addEventListener("click", () => { erpTab = b.dataset.erptab; RENDER.erp(); }));
+  $$("#content [data-ok]").forEach(b => b.addEventListener("click", () => {
     const all = getPO(); const p = all.find(x => x.id === b.dataset.ok); if (p) p.status = "disetujui";
-    LS.set(K.po, all); RENDER.erp(); toast("PO disetujui ✓");
+    LS.set(K.po, all); logAudit("✅", "PO " + b.dataset.ok + " disetujui"); RENDER.erp(); toast("PO disetujui ✓");
   }));
-  $$("[data-add]").forEach(b => b.addEventListener("click", () => {
+  $$("#content [data-no]").forEach(b => b.addEventListener("click", () => {
+    const all = getPO(); const p = all.find(x => x.id === b.dataset.no); if (p) p.status = "ditolak";
+    LS.set(K.po, all); logAudit("⛔", "PO " + b.dataset.no + " ditolak"); RENDER.erp(); toast("PO ditolak");
+  }));
+  $$("#content [data-delpo]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Hapus " + b.dataset.delpo + "?")) return;
+    LS.set(K.po, getPO().filter(p => p.id !== b.dataset.delpo));
+    logAudit("🗑️", "PO " + b.dataset.delpo + " dihapus"); RENDER.erp();
+  }));
+  const poS = $("#poSave");
+  if (poS) poS.addEventListener("click", () => {
+    const vendor = $("#poVendor").value.trim(), item = $("#poItem").value.trim();
+    if (!vendor || !item) return toast("Vendor & barang wajib diisi");
+    const all = getPO();
+    const id = "PO-" + String(new Date().getFullYear()).slice(2) + String(new Date().getMonth() + 1).padStart(2, "0") + "-" + String(all.length + 1).padStart(2, "0");
+    all.push({ id, vendor, item, qty: Math.max(1, +$("#poQty").value || 1), harga: Math.max(0, +$("#poHarga").value || 0), status: "menunggu" });
+    LS.set(K.po, all); logAudit("🧾", `PO baru ${id}: ${vendor} — ${item}`);
+    RENDER.erp(); toast("PO dibuat (menunggu persetujuan) ✓");
+  });
+  $$("#content [data-add]").forEach(b => b.addEventListener("click", () => {
     const all = getInv(); const i = all.find(x => x.id === b.dataset.add); if (i) i.stok += 10;
     LS.set(K.inv, all); RENDER.erp();
   }));
-  $("#poCsv").addEventListener("click", () => csvDownload("erp-purchase-order.csv",
+  $$("#content [data-editinv]").forEach(b => b.addEventListener("click", () => {
+    const i = getInv().find(x => x.id === b.dataset.editinv); if (!i) return;
+    const nama = prompt("Nama item:", i.nama); if (nama == null) return;
+    const stok = prompt("Stok:", i.stok); if (stok == null) return;
+    i.nama = nama.trim() || i.nama; i.stok = Math.max(0, +stok || i.stok);
+    LS.set(K.inv, getInv()); logAudit("📦", "Inventaris " + i.id + " diubah"); RENDER.erp(); toast("Item diperbarui ✓");
+  }));
+  $$("#content [data-delinv]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Hapus item " + b.dataset.delinv + "?")) return;
+    LS.set(K.inv, getInv().filter(i => i.id !== b.dataset.delinv));
+    logAudit("🗑️", "Inventaris " + b.dataset.delinv + " dihapus"); RENDER.erp();
+  }));
+  const ivS = $("#ivSave");
+  if (ivS) ivS.addEventListener("click", () => {
+    const nama = $("#ivNama").value.trim(); if (!nama) return toast("Nama item wajib diisi");
+    const all = getInv();
+    all.push({ id: "INV-" + String(all.length + 1).padStart(2, "0"), nama, stok: Math.max(0, +$("#ivStok").value || 0), satuan: $("#ivSat").value.trim() || "pcs", min: Math.max(0, +$("#ivMin").value || 0) });
+    LS.set(K.inv, all); logAudit("📦", "Item inventaris baru: " + nama);
+    RENDER.erp(); toast("Item ditambahkan ✓");
+  });
+  $$("#content [data-prjadd]").forEach(b => b.addEventListener("click", () => {
+    const all = getProyek(); const p = all.find(x => x.id === b.dataset.prjadd);
+    if (p) { p.progress = Math.min(100, p.progress + 10); if (p.progress >= 100) p.status = "selesai"; }
+    LS.set(K.proyek, all); RENDER.erp();
+  }));
+  $$("#content [data-prjdel]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Hapus proyek " + b.dataset.prjdel + "?")) return;
+    LS.set(K.proyek, getProyek().filter(p => p.id !== b.dataset.prjdel));
+    logAudit("🗑️", "Proyek " + b.dataset.prjdel + " dihapus"); RENDER.erp();
+  }));
+  const pjS = $("#pjSave");
+  if (pjS) pjS.addEventListener("click", () => {
+    const nama = $("#pjNama").value.trim(); if (!nama) return toast("Nama proyek wajib diisi");
+    const all = getProyek();
+    all.push({ id: "PR-" + String(all.length + 1).padStart(2, "0"), nama, pemilik: $("#pjPemilik").value.trim() || "—", progress: 0, tenggat: $("#pjTenggat").value || "—", status: $("#pjStat").value });
+    LS.set(K.proyek, all); logAudit("🗂️", "Proyek baru: " + nama);
+    RENDER.erp(); toast("Proyek ditambahkan ✓");
+  });
+  const pc = $("#poCsv"); if (pc) pc.addEventListener("click", () => csvDownload("erp-purchase-order.csv",
     [["No", "Vendor", "Barang", "Qty", "Harga", "Total", "Status"], ...po.map(p => [p.id, p.vendor, p.item, p.qty, p.harga, p.harga * p.qty, p.status])]));
+  const pp = $("#poPrint"); if (pp) pp.addEventListener("click", () => printHTML("Laporan Purchase Order",
+    `<table><tr><th>No</th><th>Vendor</th><th>Barang</th><th>Nilai</th><th>Status</th></tr>${po.map(p => `<tr><td>${p.id}</td><td>${esc(p.vendor)}</td><td>${esc(p.item)}</td><td>${fmtIDR(p.harga * p.qty)}</td><td>${p.status}</td></tr>`).join("")}</table>`));
+  const ic = $("#invCsv"); if (ic) ic.addEventListener("click", () => csvDownload("erp-inventaris.csv",
+    [["ID", "Item", "Stok", "Satuan", "Min", "Status"], ...inv.map(i => [i.id, i.nama, i.stok, i.satuan, i.min, i.stok < i.min ? "restock" : "aman"])]));
+  const ip = $("#invPrint"); if (ip) ip.addEventListener("click", () => printHTML("Laporan Inventaris",
+    `<table><tr><th>ID</th><th>Item</th><th>Stok</th><th>Min</th><th>Status</th></tr>${inv.map(i => `<tr><td>${i.id}</td><td>${esc(i.nama)}</td><td>${i.stok} ${i.satuan}</td><td>${i.min}</td><td>${i.stok < i.min ? "Restock" : "Aman"}</td></tr>`).join("")}</table>`));
 };
-
 /* ================= HRD & PAYROLL ================= */
 function hitungGaji(k) {
   const bruto = k.pokok + k.tunj;
@@ -574,11 +1054,14 @@ function hitungGaji(k) {
   const bersih = bruto - bpjs - Math.round(pph);
   return { bruto, bpjs, pph: Math.round(pph), bersih };
 }
+let hrdTab = "payroll", hrdEditId = "";
 RENDER.hrd = function () {
   const staff = getHRD();
   const total = staff.reduce((a, k) => a + hitungGaji(k).bersih, 0);
   const pphTotal = staff.reduce((a, k) => a + hitungGaji(k).pph, 0);
-  $("#content").innerHTML = `
+  let body = "";
+  if (hrdTab === "payroll") {
+    body = `
   <div class="grid g4" style="margin-bottom:16px">
     <div class="kpi"><div class="k-label">Karyawan Aktif</div><div class="k-value">${staff.length}</div><div class="k-delta">struktur organisasi</div></div>
     <div class="kpi"><div class="k-label">Total Pengeluaran Gaji/Bln</div><div class="k-value" style="font-size:20px">${fmtIDR(total)}</div><div class="k-delta">bersih setelah potongan</div></div>
@@ -592,9 +1075,71 @@ RENDER.hrd = function () {
       <td class="num">${fmtIDR(g.pph)}</td><td class="num"><b>${fmtIDR(g.bersih)}</b></td>
       <td><button class="btn-ghost btn-sm" data-slip="${k.id}">Slip</button></td></tr>`; }).join("")}</tbody></table>
   </div>
-  <div class="toolbar"><span class="spacer"></span><button class="btn-ghost btn-sm" id="hrdCsv">⬇️ CSV Payroll</button><button class="btn-ghost btn-sm" id="hrdPrint">🖨️ Rekap Cetak</button></div>
-  <div class="hint"><b>PPh21</b> dihitung otomatis: PTKP TK/0 Rp54 jt/tahun → PKP masuk lapisan tarif <b>5% →15% →25% →30% →35%</b> (UU HPP). Gaji bulanan = (pokok+tunjangan) − BPJS5% − PPh21 sebulan. Slips dapat dicetak per karyawan.</div>`;
-  $$("[data-slip]").forEach(b => b.addEventListener("click", () => {
+  <div class="toolbar"><span class="spacer"></span><button class="btn-ghost btn-sm" id="hrdCsv">⬇️ CSV Payroll</button><button class="btn-ghost btn-sm" id="hrdPrint">🖨️ Rekap Cetak</button>
+    <button class="btn-primary btn-sm" id="hrdSlipAll">🧾 Cetak Semua Slip</button></div>
+  <div class="hint"><b>PPh21</b> dihitung otomatis: PTKP TK/0 Rp54 jt/tahun → PKP masuk lapisan tarif <b>5% →15% →25% →30% →35%</b> (UU HPP). Gaji bulanan = (pokok+tunjangan) − BPJS5% − PPh21 sebulan.</div>`;
+  } else if (hrdTab === "karyawan") {
+    const ed = hrdEditId ? staff.find(k => k.id === hrdEditId) : null;
+    body = `
+  <div class="grid g2">
+    <div class="card">
+      <h3>${ed ? "✏️ Ubah Karyawan — " + ed.id : "➕ Tambah Karyawan"}</h3>
+      <div class="sub">Data kepegawaian lengkap</div>
+      <div class="form-row">
+        <div class="fld"><label>Nama *</label><input id="hNama" value="${ed ? esc(ed.nama) : ""}"></div>
+        <div class="fld"><label>Jabatan *</label><input id="hJab" value="${ed ? esc(ed.jabatan) : ""}" placeholder="Manajer Kurikulum"></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Gaji pokok (Rp)</label><input id="hPokok" type="number" value="${ed ? ed.pokok : 5000000}"></div>
+        <div class="fld"><label>Tunjangan (Rp)</label><input id="hTunj" type="number" value="${ed ? ed.tunj : 1000000}"></div>
+        <div class="fld"><label>Hadir (hari)</label><input id="hHadir" type="number" value="${ed ? ed.hadir : 22}" min="0" max="31"></div>
+      </div>
+      <div class="toolbar"><button class="btn-primary" id="hSave">${ed ? "Simpan Perubahan" : "Tambah Karyawan"}</button>
+        ${ed ? `<button class="btn-ghost" id="hCancel">Batal</button>` : ""}</div>
+      <div class="hint">PPh21 &amp; BPJS dihitung otomatis untuk payroll — lihat tab Payroll.</div>
+    </div>
+    <div class="card">
+      <h3>🗂️ Data Karyawan (${staff.length})</h3>
+      <div class="sub">Ubah &amp; hapus data kepegawaian</div>
+      <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th>Jabatan</th><th class="num">Pokok</th><th></th></tr></thead>
+      <tbody>${staff.map(k => `<tr><td>${k.id}</td><td><b>${esc(k.nama)}</b></td><td>${esc(k.jabatan)}</td><td class="num">${fmtIDR(k.pokok)}</td>
+        <td><button class="btn-ghost btn-sm" data-editk="${k.id}">Ubah</button>
+            <button class="btn-ghost btn-sm" data-slip="${k.id}">Slip</button>
+            <button class="btn-danger" data-delk="${k.id}">Hapus</button></td></tr>`).join("")}</tbody></table>
+      <div class="toolbar" style="margin-top:12px"><span class="spacer"></span><button class="btn-ghost btn-sm" id="kCsv">⬇️ CSV</button></div>
+    </div>
+  </div>`;
+  } else {
+    body = `
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi green"><div class="k-label">Rata-rata Kehadiran</div><div class="k-value">${(staff.reduce((a, k) => a + k.hadir, 0) / (staff.length || 1)).toFixed(1)}</div><div class="k-delta">dari22 hari kerja</div></div>
+    <div class="kpi"><div class="k-label">Karyawan Hadir Penuh</div><div class="k-value">${staff.filter(k => k.hadir >= 22).length}</div><div class="k-delta">22 hari</div></div>
+    <div class="kpi amber"><div class="k-label">Perlu Perhatian</div><div class="k-value">${staff.filter(k => k.hadir < 20).length}</div><div class="k-delta">hadir &lt;20 hari</div></div>
+    <div class="kpi"><div class="k-label">Total Hari Kerja</div><div class="k-value">${staff.reduce((a, k) => a + k.hadir, 0)}</div><div class="k-delta">seluruh staf</div></div>
+  </div>
+  <div class="card">
+    <h3>🗓️ Absensi Bulanan (Desember2026)</h3>
+    <div class="sub">Ubah jumlah hadir lalu simpan — dasar bonus &amp; penilaian kinerja</div>
+    <table class="tbl"><thead><tr><th>ID</th><th>Nama</th><th class="num">Hadir</th><th class="num">%</th><th>Status</th></tr></thead>
+    <tbody>${staff.map(k => {
+      const pct = Math.round(k.hadir / 22 * 100);
+      return `<tr><td>${k.id}</td><td><b>${esc(k.nama)}</b></td>
+        <td class="num"><input type="number" min="0" max="31" value="${k.hadir}" data-abs="${k.id}" style="width:74px;background:#0a1120;border:1px solid #223052;color:#e7edf9;border-radius:8px;padding:6px8px;text-align:center"></td>
+        <td class="num">${pct}%</td>
+        <td><span class="badge ${k.hadir >= 21 ? "b-ok" : k.hadir >= 18 ? "b-wait" : "b-bad"}">${k.hadir >= 21 ? "baik" : k.hadir >= 18 ? "cukup" : "kurang"}</span></td></tr>`;
+    }).join("")}</tbody></table>
+    <div class="toolbar" style="margin-top:12px"><button class="btn-primary btn-sm" id="absSave">Simpan Absensi</button><span class="spacer"></span>
+      <button class="btn-ghost btn-sm" id="absPrint">🖨️ Cetak</button></div>
+  </div>`;
+  }
+  $("#content").innerHTML = `
+  <div class="tabs">
+    <button class="tab ${hrdTab === "karyawan" ? "on" : ""}" data-hrdtab="karyawan">🧑‍💼 Karyawan</button>
+    <button class="tab ${hrdTab === "payroll" ? "on" : ""}" data-hrdtab="payroll">💸 Payroll</button>
+    <button class="tab ${hrdTab === "absensi" ? "on" : ""}" data-hrdtab="absensi">🗓️ Absensi</button>
+  </div>${body}`;
+  $$("#content [data-hrdtab]").forEach(b => b.addEventListener("click", () => { hrdTab = b.dataset.hrdtab; hrdEditId = ""; RENDER.hrd(); }));
+  $$("#content [data-slip]").forEach(b => b.addEventListener("click", () => {
     const k = staff.find(x => x.id === b.dataset.slip); const g = hitungGaji(k);
     printHTML(`Slip Gaji — ${k.nama}`, `
       <p><b>${k.nama}</b> · ${k.jabatan} · ${k.id}</p>
@@ -605,15 +1150,47 @@ RENDER.hrd = function () {
       <tr><td>PPh21 bulanan</td><td>(${fmtIDR(g.pph)})</td></tr>
       <tr><td><b>Gaji bersih diterima</b></td><td><b>${fmtIDR(g.bersih)}</b></td></tr></table>`);
   }));
-  $("#hrdCsv").addEventListener("click", () => csvDownload("hrd-payroll.csv",
+  const hS = $("#hSave");
+  if (hS) hS.addEventListener("click", () => {
+    const nama = $("#hNama").value.trim(), jab = $("#hJab").value.trim();
+    if (!nama || !jab) return toast("Nama & jabatan wajib diisi");
+    const all = getHRD();
+    const data = { nama, jabatan: jab, pokok: Math.max(0, +$("#hPokok").value || 0), tunj: Math.max(0, +$("#hTunj").value || 0), hadir: Math.min(31, Math.max(0, +$("#hHadir").value || 0)) };
+    if (hrdEditId) { Object.assign(all.find(k => k.id === hrdEditId), data); logAudit("🧑‍💼", `Karyawan ${hrdEditId} diperbarui: ${nama}`); toast("Karyawan diperbarui ✓"); hrdEditId = ""; }
+    else { all.push(Object.assign({ id: "K-" + String(all.length + 1).padStart(2, "0") }, data)); logAudit("🧑‍💼", `Karyawan baru: ${nama} (${jab})`); toast("Karyawan ditambahkan ✓"); }
+    LS.set(K.hrd, all); RENDER.hrd();
+  });
+  const hC = $("#hCancel"); if (hC) hC.addEventListener("click", () => { hrdEditId = ""; RENDER.hrd(); });
+  $$("#content [data-editk]").forEach(b => b.addEventListener("click", () => { hrdEditId = b.dataset.editk; hrdTab = "karyawan"; RENDER.hrd(); }));
+  $$("#content [data-delk]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Hapus karyawan " + b.dataset.delk + "?")) return;
+    LS.set(K.hrd, getHRD().filter(k => k.id !== b.dataset.delk));
+    logAudit("🗑️", "Karyawan " + b.dataset.delk + " dihapus"); if (hrdEditId === b.dataset.delk) hrdEditId = "";
+    RENDER.hrd();
+  }));
+  const abs = $("#absSave");
+  if (abs) abs.addEventListener("click", () => {
+    const all = getHRD();
+    $$("#content [data-abs]").forEach(inp => { const k = all.find(x => x.id === inp.dataset.abs); if (k) k.hadir = Math.min(31, Math.max(0, +inp.value || 0)); });
+    LS.set(K.hrd, all); logAudit("🗓️", "Absensi bulanan disimpan"); RENDER.hrd(); toast("Absensi tersimpan ✓");
+  });
+  const abP = $("#absPrint"); if (abP) abP.addEventListener("click", () => printHTML("Absensi Desember2026",
+    `<table><tr><th>Nama</th><th>Hadir</th><th>%</th></tr>${staff.map(k => `<tr><td>${esc(k.nama)}</td><td>${k.hadir}/22</td><td>${Math.round(k.hadir / 22 * 100)}%</td></tr>`).join("")}</table>`));
+  const csvFn = () => csvDownload("hrd-payroll.csv",
     [["ID", "Nama", "Jabatan", "Pokok", "Tunjangan", "BPJS", "PPh21", "Bersih"],
-    ...staff.map(k => { const g = hitungGaji(k); return [k.id, k.nama, k.jabatan, k.pokok, k.tunj, g.bpjs, g.pph, g.bersih]; })]));
-  $("#hrdPrint").addEventListener("click", () => printHTML("Rekap Payroll", `
+    ...staff.map(k => { const g = hitungGaji(k); return [k.id, k.nama, k.jabatan, k.pokok, k.tunj, g.bpjs, g.ph21 || g.pph, g.bersih]; })]);
+  const hc = $("#hrdCsv") || $("#kCsv"); if (hc) hc.addEventListener("click", csvFn);
+  const hp = $("#hrdPrint");
+  if (hp) hp.addEventListener("click", () => printHTML("Rekap Payroll", `
     <table><tr><th>Nama</th><th>Jabatan</th><th>Bruto</th><th>Potongan</th><th>Bersih</th></tr>
     ${staff.map(k => { const g = hitungGaji(k); return `<tr><td>${esc(k.nama)}</td><td>${esc(k.jabatan)}</td><td>${fmtIDR(g.bruto)}</td><td>${fmtIDR(g.bpjs + g.pph)}</td><td>${fmtIDR(g.bersih)}</td></tr>`; }).join("")}
     <tr><td colspan="4"><b>Total</b></td><td><b>${fmtIDR(total)}</b></td></tr></table>`));
+  const sa = $("#hrdSlipAll");
+  if (sa) sa.addEventListener("click", () => printHTML("Semua Slip Gaji — Desember2026",
+    staff.map(k => { const g = hitungGaji(k);
+      return `<h3>${esc(k.nama)} (${k.id})</h3><table><tr><td>${esc(k.jabatan)}</td><td>Bruto ${fmtIDR(g.bruto)}</td><td>−BPJS ${fmtIDR(g.bpjs)}</td><td>−PPh21 ${fmtIDR(g.pph)}</td><td><b>Bersih ${fmtIDR(g.bersih)}</b></td></tr></table><br>`;
+    }).join("")));
 };
-
 /* ================= ACCOUNTING ================= */
 let accTab = "laba";
 RENDER.acc = function () {
@@ -755,9 +1332,9 @@ RENDER.tax = function () {
       </div>
       <div class="card">
         <h3>🏦 PPh23 Jasa &amp; PPh Badan</h3>
-        <div class="sub">PPh23:2% jasa tertentu ·3% sewa ·4% tertentu · PPh badan:22%</div>
+        <div class="sub">PPh23:2% jasa ·3% sewa ·4% tertentu · PPh badan TP2026:25% (UU HPP — tarif lama22% s.d. TP2025)</div>
         <div class="form-row">
-          <div class="fld"><label>Jenis</label><select id="pxJenis"><option value="0.02">PPh23 jasa (2%)</option><option value="0.03">Sewa tanah/bangunan (3%)</option><option value="0.22">PPh Badan (22%)</option></select></div>
+          <div class="fld"><label>Jenis</label><select id="pxJenis"><option value="0.02">PPh23 jasa (2%)</option><option value="0.03">Sewa tanah/bangunan (3%)</option><option value="0.04">PPh23 tertentu (4%)</option><option value="0.25" selected>PPh Badan TP2026 (25%)</option><option value="0.22">PPh Badan TP2022–2025 (22%)</option></select></div>
           <div class="fld"><label>Nilai bruto / laba sebelum pajak</label><input id="pxNilai" type="number" value="100000000"></div>
           <button class="btn-primary" id="pxHitung" style="flex:0">Hitung</button>
         </div>
@@ -772,6 +1349,79 @@ RENDER.tax = function () {
         return `<tr><td><b>${esc(k.nama)}</b></td><td class="num">${fmtIDR(bruto)}</td><td class="num">${fmtIDR(r.ptkp)}</td><td class="num">${fmtIDR(r.pkp)}</td><td class="num">${fmtIDR(r.tax)}</td><td class="num">${fmtIDR(Math.round(r.tax / 12))}</td></tr>`; }).join("")}</tbody></table>
       <div class="toolbar" style="margin-top:12px"><span class="spacer"></span><button class="btn-ghost btn-sm" id="p21Csv">⬇️ CSV</button><button class="btn-ghost btn-sm" id="p21Print">🖨️ Cetak</button></div>
     </div>`;
+  } else if (taxTab === "spt") {
+    /* ===== PELAPORAN SPT — mengikuti formulir DJP ===== */
+    const npwp = "82.147.205.7-013.000"; /* NPWP contoh wajib pajak badan Edlyn */
+    body = `
+    <div class="stat-strip" style="margin-bottom:14px">
+      <div class="mini">NPWP<b>${npwp}</b></div>
+      <div class="mini">Tahun Pajak<b>2026</b></div>
+      <div class="mini">Terdaftar<b>PT Edlyn DG Course</b></div>
+      <div class="mini">KLU<b>85590 — Pendidikan lainnya</b></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card">
+        <h3>🧾1A — SPT Masa PPN</h3>
+        <div class="sub">Formulir SPT Masa PPN: A. PPN Keluaran · B. PPN Masukan · C. PPN terutang/(mohon reimburse)</div>
+        <div class="form-row">
+          <div class="fld"><label>Masa Pajak</label><select id="sMasa">${["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"].map((m, i) => `<option ${i === 11 ? "selected" : ""}>${m}2026</option>`).join("")}</select></div>
+          <div class="fld"><label>NPWP WP Pemungut</label><input value="${npwp}" readonly></div>
+        </div>
+        <div class="form-row">
+          <div class="fld"><label>A. PPN Keluaran (DPP ×11%)</label><input id="sKluar" type="number" value="46200000"></div>
+          <div class="fld"><label>B. PPN Masukan terkredit</label><input id="sMasuk" type="number" value="30250000"></div>
+        </div>
+        <div class="toolbar"><button class="btn-primary" id="sptPpnHit">Hitung &amp; Susun SPT</button>
+          <button class="btn-ghost" id="sptPpnPrint">🖨️ Cetak</button></div>
+        <div id="sptPpnOut" class="hint">C. PPN terutang = A − B. Status: Nihil bila0, Kurang Bayar bila&gt;0, Lebih Bayar bila&lt;0.</div>
+      </div>
+      <div class="card">
+        <h3>👤1B — SPT Masa PPh Pasal21/26</h3>
+        <div class="sub">Bukti potong: Penghasilan bruto, PPh dipotong — rekap masa berjalan</div>
+        <table class="tbl"><thead><tr><th>WP Penerima</th><th class="num">Bruto</th><th class="num">PPh21 dipotong</th></tr></thead>
+        <tbody>${getHRD().map(k => { const bruto = (k.pokok + k.tunj) * 12; const r = pph21Tahunan(bruto, "TK/0");
+          return `<tr><td>${esc(k.nama)}<br><small style="color:#8fa1c4">${k.id} · NPWP lokal</small></td><td class="num">${fmtIDR(bruto)}</td><td class="num"><b>${fmtIDR(r.tax)}</b></td></tr>`; }).join("")}</tbody></table>
+        <div class="form-row" style="margin-top:10px">
+          <div class="fld"><label>PPh23 dipotong (jasa) — bulan ini</label><input id="sP23" type="number" value="2000000"></div>
+        </div>
+        <div class="toolbar"><button class="btn-primary" id="spt21Hit">Rekap Total Potong</button>
+          <button class="btn-ghost" id="spt21Print">🖨️ Cetak</button></div>
+        <div id="spt21Out" class="hint">Total bukti potong21/23 masa ini.</div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>📄1770S — SPT Tahunan Orang Pribadi (ringkas)</h3>
+        <div class="sub">Bagian: penghasilan neto · PTKP · PPh terutang · kredit pajak · kurang/lebih bayar</div>
+        <div class="form-row">
+          <div class="fld"><label>Penghasilan bruto/tahun</label><input id="oBruto" type="number" value="120000000"></div>
+          <div class="fld"><label>Status PTKP</label><select id="oStat">${Object.keys(PTKP).map(s => `<option>${s}</option>`).join("")}</select></div>
+        </div>
+        <div class="form-row">
+          <div class="fld"><label>Kredit pajak (PPh21 dibayar/termotong)</label><input id="oKredit" type="number" value="3000000"></div>
+          <div class="fld"><label>Angsuran PPh25</label><input id="oP25" type="number" value="0"></div>
+        </div>
+        <div class="toolbar"><button class="btn-primary" id="sptOpHit">Hitung SPT Tahunan OP</button>
+          <button class="btn-ghost" id="sptOpPrint">🖨️ Cetak</button></div>
+        <div id="sptOpOut" class="hint">PPh terutang (progresif) − kredit pajak − angsuran = posisi kurang/lebih bayar.</div>
+      </div>
+      <div class="card">
+        <h3>📄1771 — SPT Tahunan Badan (ringkas)</h3>
+        <div class="sub">Bagian: pendapatan · biaya · laba sebelum pajak · PPh21 badan · kredit · posisi</div>
+        <div class="form-row">
+          <div class="fld"><label>Pendapatan bruto</label><input id="bPend" type="number" value="1150000000"></div>
+          <div class="fld"><label>Biaya (beban dikurangkan)</label><input id="bBiaya" type="number" value="780000000"></div>
+        </div>
+        <div class="form-row">
+          <div class="fld"><label>Tarif PPh Badan</label><select id="bRate"><option value="0.25" selected>25% (TP2026)</option><option value="0.22">22% (TP2022–2025)</option></select></div>
+          <div class="fld"><label>Kredit pajak (PPh21/23 termotong + angsuran)</label><input id="bKredit" type="number" value="45000000"></div>
+        </div>
+        <div class="toolbar"><button class="btn-primary" id="sptBadHit">Hitung SPT Tahunan Badan</button>
+          <button class="btn-ghost" id="sptBadPrint">🖨️ Cetak</button></div>
+        <div id="sptBadOut" class="hint">Laba kena pajak × tarif = PPh terutang; posisi = terutang − kredit.</div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:14px">Format ringkas mengikuti formulir resmi DJP: <b>SPT Masa PPN</b>, <b>Bukti Potong21/26</b>, <b>1770S/1770SS</b> (OP), <b>1771</b> (badan). Untuk pengisian e-Filing sebenarnya, cocokkan angka dengan SPT yang dihasilkan modul ini. NPWP &amp; identitas di atas adalah data contoh.</div>`;
   } else {
     body = `
     <div class="grid g3">
@@ -784,8 +1434,8 @@ RENDER.tax = function () {
         <div class="fld"><label>Nilai</label><input id="f4Nilai" type="number" value="50000000"></div>
         <button class="btn-primary" id="f4Hit" style="flex:0">Hitung</button></div>
         <div id="f4Out" class="hint">PPh final dipotong saat pembayaran.</div></div>
-      <div class="card"><h3>🏛️ SPT Tahunan Badan (ringkas)</h3><div class="sub">PPh terutang − kredit pajak − jaminan</div>
-        <div class="form-row"><div class="fld"><label>PPh terutang</label><input id="sptA" type="number" value="0"></div>
+      <div class="card"><h3>🏛️ PPh Badan — ACPH</h3><div class="sub">Angsuran PPh Pasal25:1/12 PPh terutang tahun lalu</div>
+        <div class="form-row"><div class="fld"><label>PPh terutang tahun lalu</label><input id="sptA" type="number" value="0"></div>
         <div class="fld"><label>Kredit pajak</label><input id="sptB" type="number" value="0"></div>
         <button class="btn-primary" id="sptHit" style="flex:0">Hitung</button></div>
         <div id="sptOut" class="hint">Posisi: Kurang Bayar / Lebih Bayar / Nihil.</div></div>
@@ -796,9 +1446,10 @@ RENDER.tax = function () {
   <div class="tabs">
     <button class="tab ${taxTab === "ppn" ? "on" : ""}" data-tax="ppn">PPN Masa</button>
     <button class="tab ${taxTab === "pph21" ? "on" : ""}" data-tax="pph21">PPh21 Karyawan</button>
-    <button class="tab ${taxTab === "lain" ? "on" : ""}" data-tax="lain">PPh Lainnya &amp; SPT</button>
+    <button class="tab ${taxTab === "spt" ? "on" : ""}" data-tax="spt">📑 Pelaporan SPT</button>
+    <button class="tab ${taxTab === "lain" ? "on" : ""}" data-tax="lain">PPh Lainnya</button>
   </div>${body}`;
-  $$("[data-tax]").forEach(b => b.addEventListener("click", () => { taxTab = b.dataset.tax; RENDER.tax(); }));
+  $$("#content [data-tax]").forEach(b => b.addEventListener("click", () => { taxTab = b.dataset.tax; RENDER.tax(); }));
   const wire = (id, fn) => { const el = $("#" + id); if (el) el.addEventListener("click", fn); };
   wire("ppnHitung", () => {
     const out = +$("#pkOut").value || 0, inn = +$("#pkIn").value || 0, r = +$("#pkRate").value;
@@ -814,7 +1465,7 @@ RENDER.tax = function () {
   });
   wire("pxHitung", () => {
     const v = +$("#pxNilai").value || 0, r = +$("#pxJenis").value, t = Math.round(v * r);
-    $("#pxOut").innerHTML = `<b>PPh terutang:</b> ${fmtIDR(t)} dari ${fmtIDR(v)} (${(r * 100).toFixed(r === 0.22 ? 0 : 0)}%)`;
+    $("#pxOut").innerHTML = `<b>PPh terutang:</b> ${fmtIDR(t)} dari ${fmtIDR(v)} (${(r * 100).toFixed(0)}%)`;
   });
   wire("umHit", () => { const o = +$("#umOmk").value || 0; $("#umOut").innerHTML = `<b>PPh final UMKM:</b> ${fmtIDR(o * 0.005)}`; });
   wire("f4Hit", () => { const v = +$("#f4Nilai").value || 0, r = +$("#f4Jenis").value; $("#f4Out").innerHTML = `<b>PPh final:</b> ${fmtIDR(v * r)}`; });
@@ -826,8 +1477,68 @@ RENDER.tax = function () {
     [["Karyawan", "Bruto/tahun", "PTKP", "PKP", "PPh21/tahun"],
     ...getHRD().map(k => { const b = (k.pokok + k.tunj) * 12, r = pph21Tahunan(b, "TK/0"); return [k.nama, b, r.ptkp, r.pkp, r.tax]; })]));
   wire("p21Print", () => printHTML("Rekap PPh21 Karyawan", $("#content table") ? $("#content table").outerHTML : ""));
+  /* ---- wiring SPT ---- */
+  wire("sptPpnHit", () => {
+    const a = +$("#sKluar").value || 0, b = +$("#sMasuk").value || 0, sel = a - b;
+    $("#sptPpnOut").innerHTML = `<b>Masa:</b> ${$("#sMasa").value} · <b>C. PPN terutang:</b> ${fmtIDR(sel)} → ` +
+      (sel > 0 ? "<b>Kurang Bayar</b> (setor sebelum tanggal20 bulan berikutnya)" : sel < 0 ? "<b>Lebih Bayar</b> (dapat kompensasi)" : "<b>Nihil</b>");
+    logAudit("📑", "SPT Masa PPN " + $("#sMasa").value + " dihitung");
+  });
+  wire("sptPpnPrint", () => printHTML("SPT Masa PPN — " + ($("#sMasa") ? $("#sMasa").value : ""), `
+    <p>NPWP: <b>${npwp}</b> · Masa Pajak: <b>${$("#sMasa") ? $("#sMasa").value : "—"}</b></p>
+    <table><tr><th>Bagian</th><th>Uraian</th><th>Jumlah</th></tr>
+    <tr><td>A</td><td>PPN Keluaran</td><td>${fmtIDR(+$("#sKluar").value || 0)}</td></tr>
+    <tr><td>B</td><td>PPN Masukan terkredit</td><td>${fmtIDR(+$("#sMasuk").value || 0)}</td></tr>
+    <tr><td><b>C</b></td><td><b>PPN terutang (A−B)</b></td><td><b>${fmtIDR((+$("#sKluar").value || 0) - (+$("#sMasuk").value || 0))}</b></td></tr></table>`));
+  wire("spt21Hit", () => {
+    const total21 = getHRD().reduce((a, k) => a + pph21Tahunan((k.pokok + k.tunj) * 12, "TK/0").tax, 0);
+    const p23 = +$("#sP23").value || 0;
+    $("#spt21Out").innerHTML = `<b>Total PPh21 dipotong (tahun berjalan):</b> ${fmtIDR(total21)} · <b>PPh23 masa ini:</b> ${fmtIDR(p23)} → <b>Total bukti potong:</b> ${fmtIDR(total21 + p23)}`;
+    logAudit("📑", "Rekap bukti potong21/23 dihitung");
+  });
+  wire("spt21Print", () => printHTML("Bukti Potong PPh21/23", `
+    <table><tr><th>WP Penerima</th><th>Bruto/tahun</th><th>PPh21</th></tr>
+    ${getHRD().map(k => { const b = (k.pokok + k.tunj) * 12, r = pph21Tahunan(b, "TK/0"); return `<tr><td>${esc(k.nama)}</td><td>${fmtIDR(b)}</td><td>${fmtIDR(r.tax)}</td></tr>`; }).join("")}
+    <tr><td><b>PPh23 jasa (masa ini)</b></td><td>—</td><td><b>${fmtIDR(+$("#sP23").value || 0)}</b></td></tr></table>`));
+  wire("sptOpHit", () => {
+    const g = +$("#oBruto").value || 0, st = $("#oStat").value;
+    const r = pph21Tahunan(g, st);
+    const kredit = (+$("#oKredit").value || 0) + (+$("#oP25").value || 0);
+    const sel = r.tax - kredit;
+    $("#sptOpOut").innerHTML =
+      `<b>Penghasilan neto:</b> ${fmtIDR(g)} · <b>PTKP (${st}):</b> ${fmtIDR(r.ptkp)} · <b>PKP:</b> ${fmtIDR(r.pkp)}<br>` +
+      r.rows.map(x => `${x.label} ×${(x.rate * 100).toFixed(0)}% = ${fmtIDR(x.tax)}`).join("<br>") +
+      `<br><b>PPh terutang:</b> ${fmtIDR(r.tax)} − <b>kredit (PPh21+25):</b> ${fmtIDR(kredit)} → ` +
+      (sel > 0 ? `<b>Kurang Bayar: ${fmtIDR(sel)}</b>` : sel < 0 ? `<b>Lebih Bayar: ${fmtIDR(-sel)}</b>` : "<b>Nihil</b>");
+    logAudit("📑", "SPT Tahunan OP (1770S) dihitung");
+  });
+  wire("sptOpPrint", () => printHTML("SPT Tahunan Orang Pribadi (1770S) —2026", `
+    <p><b>Penghasilan bruto:</b> ${fmtIDR(+$("#oBruto").value || 0)} · <b>PTKP:</b> ${$("#oStat").value}</p>
+    <table><tr><th>Uraian</th><th>Jumlah</th></tr>
+    <tr><td>Penghasilan neto</td><td>${fmtIDR(+$("#oBruto").value || 0)}</td></tr>
+    <tr><td>PPh terutang (progresif)</td><td>${fmtIDR(pph21Tahunan(+$("#oBruto").value || 0, $("#oStat").value).tax)}</td></tr>
+    <tr><td>Kredit pajak (PPh21+PPh25)</td><td>${fmtIDR((+$("#oKredit").value || 0) + (+$("#oP25").value || 0))}</td></tr></table>`));
+  wire("sptBadHit", () => {
+    const pend = +$("#bPend").value || 0, biaya = +$("#bBiaya").value || 0;
+    const laba = pend - biaya, rate = +$("#bRate").value;
+    const terutang = Math.max(0, Math.round(laba * rate));
+    const kredit = +$("#bKredit").value || 0;
+    const sel = terutang - kredit;
+    $("#sptBadOut").innerHTML =
+      `<b>Pendapatan:</b> ${fmtIDR(pend)} − <b>biaya:</b> ${fmtIDR(biaya)} = <b>laba sebelum pajak:</b> ${fmtIDR(laba)}<br>` +
+      `<b>PPh badan (${(rate * 100).toFixed(0)}%):</b> ${fmtIDR(terutang)} − <b>kredit pajak:</b> ${fmtIDR(kredit)} → ` +
+      (sel > 0 ? `<b>Kurang Bayar: ${fmtIDR(sel)}</b>` : sel < 0 ? `<b>Lebih Bayar: ${fmtIDR(-sel)}</b>` : "<b>Nihil</b>") +
+      `<br><small>ACPH (angsuran bulanan) =1/12 × PPh terutang tahun lalu.</small>`;
+    logAudit("📑", "SPT Tahunan Badan (1771) dihitung");
+  });
+  wire("sptBadPrint", () => printHTML("SPT Tahunan Badan (1771) —2026", `
+    <table><tr><th>Uraian</th><th>Jumlah</th></tr>
+    <tr><td>Pendapatan bruto</td><td>${fmtIDR(+$("#bPend").value || 0)}</td></tr>
+    <tr><td>Biaya</td><td>${fmtIDR(+$("#bBiaya").value || 0)}</td></tr>
+    <tr><td>Laba sebelum pajak</td><td>${fmtIDR((+$("#bPend").value || 0) - (+$("#bBiaya").value || 0))}</td></tr>
+    <tr><td>PPh badan (${((+$("#bRate").value || 0) * 100).toFixed(0)}%)</td><td>${fmtIDR(Math.max(0, Math.round(((+$("#bPend").value || 0) - (+$("#bBiaya").value || 0)) * (+$("#bRate").value || 0))))}</td></tr>
+    <tr><td>Kredit pajak</td><td>${fmtIDR(+$("#bKredit").value || 0)}</td></tr></table>`));
 };
-
 /* ================= PUSAT LAPORAN ================= */
 const REPORTS = [
   { id: "r-cta", nama: "Laporan Kinerja CRM", desc: "Pengguna, segmentasi jalur, kepuasan mood", gen: () => {

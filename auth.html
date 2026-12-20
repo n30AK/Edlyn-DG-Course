@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Masuk / Daftar — Edlyn DG Course</title>
+<style>
+:root{--navy:#1b2a4a;--gold:#c9992b;--gold2:#e2b33f;--ink:#243043;--mut:#6b7a90;--bg:#f6f4ee;--line:#e8e1d1;--green:#2f9e6e;--red:#c95a4b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,Segoe UI,system-ui,sans-serif;background:radial-gradient(900px500px at80% -10%,#e2b33f2b,transparent),radial-gradient(700px400px at-10%100%,#3f7fd826,transparent),var(--bg);min-height:100vh;display:flex;flex-direction:column;color:var(--ink)}
+.top{padding:20px26px;display:flex;align-items:center;gap:14px}
+.top a{text-decoration:none;color:var(--mut);font-size:13.5px;font-weight:700}
+.logo{font-weight:900;font-size:17px;color:var(--navy);margin-left:auto}
+.logo span{color:var(--gold)}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px18px50px}
+.card{width:min(460px,100%);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px70px #2a2a1a1a;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:none;padding:16px8px;font-size:14.5px;font-weight:800;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--gold)}
+.form{padding:26px26px30px}
+h1{font-size:21px;margin-bottom:4px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:20px}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:12.5px;font-weight:800;margin-bottom:6px;color:#3c4b63}
+.fld input,.fld select{width:100%;padding:12px14px;border:1.5px solid var(--line);border-radius:11px;font-size:14.5px;background:#fbfaf7;outline:none}
+.fld input:focus,.fld select:focus{border-color:var(--gold);background:#fff}
+.pw{position:relative}
+.pw input{padding-right:76px}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:#efe9db;border:none;border-radius:8px;padding:6px10px;font-size:12px;font-weight:800;color:#5a6b8c;cursor:pointer}
+.eye:hover{background:#e6ddc9}
+.row2{display:grid;grid-template-columns:1fr1fr;gap:12px}
+.err{background:#c95a4b14;border:1px solid #c95a4b55;color:#a13d31;border-radius:10px;padding:10px13px;font-size:13px;font-weight:700;margin-bottom:14px;display:none}
+.err.show{display:block}
+.ok{background:#2f9e6e14;border:1px solid #2f9e6e55;color:#1f7a53;border-radius:10px;padding:10px13px;font-size:13px;font-weight:700;margin-bottom:14px;display:none}
+.ok.show{display:block}
+button.submit{width:100%;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#241c05;border:none;border-radius:12px;padding:14px;font-size:15.5px;font-weight:900;cursor:pointer;margin-top:6px}
+button.submit:hover{filter:brightness(1.05)}
+.foot{margin-top:16px;text-align:center;font-size:13px;color:var(--mut)}
+.foot a{color:var(--navy);font-weight:800;text-decoration:none}
+.hint{background:#f7f4ec;border:1px dashed var(--line);border-radius:10px;padding:10px13px;font-size:12px;color:var(--mut);margin-top:14px;line-height:1.6}
+.mini{font-size:12px;color:var(--mut);margin-top:12px;text-align:center}
+.mini a{color:var(--navy);font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="landing.html">← Kembali ke situs</a>
+  <div class="logo">Edlyn <span>DG Course</span></div>
+</div>
+
+<main>
+<div class="card">
+  <div class="tabs" id="tabs">
+    <button data-v="masuk">Masuk</button>
+    <button data-v="daftar">Daftar</button>
+    <button data-v="lupa">Lupa Password</button>
+  </div>
+
+  <!-- MASUK -->
+  <form class="form" id="v-masuk" hidden>
+    <h1>Selamat datang kembali 👋</h1>
+    <div class="sub">Masuk untuk melanjutkan belajarmu.</div>
+    <div class="err" id="errM"></div>
+    <div class="fld"><label>Email</label><input type="email" id="mEmail" placeholder="nama@email.com" autocomplete="email"></div>
+    <div class="fld"><label>Password</label>
+      <div class="pw"><input type="password" id="mPass" placeholder="••••••••" autocomplete="current-password">
+      <button type="button" class="eye" data-eye="mPass">Lihat 👁</button></div>
+    </div>
+    <button class="submit" type="submit">Masuk</button>
+    <div class="foot">Belum punya akun? <a href="#" data-go="daftar">Daftar gratis</a></div>
+    <div class="mini">Lupa password? <a href="#" data-go="lupa">Pulihkan di sini</a></div>
+    <div class="hint">🔒 Data akun tersimpan <b>lokal di perangkat ini</b> (pilot uji coba). Admin dapat memantau jumlah &amp; perkembangan pendaftar dari Konsol Enterprise.</div>
+  </form>
+
+  <!-- DAFTAR -->
+  <form class="form" id="v-daftar" hidden>
+    <h1>Buat akun gratis 🎓</h1>
+    <div class="sub">30 detik — langsung dapat uji coba Pro14 hari.</div>
+    <div class="err" id="errD"></div>
+    <div class="ok" id="okD"></div>
+    <div class="fld"><label>Nama lengkap</label><input type="text" id="dNama" placeholder="Alya Rahmadani"></div>
+    <div class="row2">
+      <div class="fld"><label>Kelas</label><select id="dKelas"><option>X</option><option>XI</option><option selected>XII</option></select></div>
+      <div class="fld"><label>Jalur</label><select id="dJalur"><option selected>IPA</option><option>IPS</option></select></div>
+    </div>
+    <div class="fld"><label>Email</label><input type="email" id="dEmail" placeholder="nama@email.com" autocomplete="email"></div>
+    <div class="fld"><label>Password</label>
+      <div class="pw"><input type="password" id="dPass" placeholder="min.6 karakter" autocomplete="new-password">
+      <button type="button" class="eye" data-eye="dPass">Lihat 👁</button></div>
+    </div>
+    <div class="fld"><label>Ulangi password</label>
+      <div class="pw"><input type="password" id="dPass2" placeholder="ketik ulang" autocomplete="new-password">
+      <button type="button" class="eye" data-eye="dPass2">Lihat 👁</button></div>
+    </div>
+    <button class="submit" type="submit">Daftar &amp; Mulai Belajar</button>
+    <div class="foot">Sudah punya akun? <a href="#" data-go="masuk">Masuk</a></div>
+  </form>
+
+  <!-- LUPA -->
+  <form class="form" id="v-lupa" hidden>
+    <h1>Pulihkan password 🔑</h1>
+    <div class="sub">Verifikasi email + nama untuk membuat password baru.</div>
+    <div class="err" id="errL"></div>
+    <div class="ok" id="okL"></div>
+    <div class="fld"><label>Email terdaftar</label><input type="email" id="lEmail" placeholder="nama@email.com"></div>
+    <div class="fld"><label>Nama saat daftar</label><input type="text" id="lNama" placeholder="sesuai pendaftaran"></div>
+    <div class="fld"><label>Password baru</label>
+      <div class="pw"><input type="password" id="lPass" placeholder="min.6 karakter">
+      <button type="button" class="eye" data-eye="lPass">Lihat 👁</button></div>
+    </div>
+    <button class="submit" type="submit">Simpan Password Baru</button>
+    <div class="foot">Ingat password? <a href="#" data-go="masuk">Kembali masuk</a></div>
+    <div class="hint">Pemulihan demo memakai email + nama terdaftar. Untuk produksi, sambungkan ke layanan email/OTP.</div>
+  </form>
+</div>
+</main>
+
+<script>
+"use strict";
+const USERS_KEY = "edlyn_reg_users", SESS_KEY = "edlyn_web_sess";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const getUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch (e) { return []; } };
+const saveUsers = u => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+const hash = p => btoa("ed::" + p); /* obrolan demo-grade — produksi: bcrypt/OTP */
+const today = () => new Date().toISOString().slice(0, 10);
+
+function show(v) {
+  ["masuk", "daftar", "lupa"].forEach(x => $("#v-" + x).hidden = x !== v);
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  history.replaceState(null, "", "?mode=" + v);
+}
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.v); });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); show(g.dataset.go); }
+  const eye = e.target.closest("[data-eye]");
+  if (eye) { const i = $("#" + eye.dataset.eye); const on = i.type === "password"; i.type = on ? "text" : "password"; eye.textContent = on ? "Sembunyikan 🙈" : "Lihat 👁"; }
+});
+function err(id, msg) { const el = $("#" + id); el.textContent = msg; el.classList.add("show"); }
+function clearErrs() { $$(".err,.ok").forEach(e => e.classList.remove("show")); }
+
+/* DAFTAR */
+$("#v-daftar").addEventListener("submit", e => {
+  e.preventDefault(); clearErrs();
+  const nama = $("#dNama").value.trim(), email = $("#dEmail").value.trim().toLowerCase();
+  const pass = $("#dPass").value, pass2 = $("#dPass2").value;
+  if (nama.length < 2) return err("errD", "Nama minimal2 karakter.");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("errD", "Format email tidak valid.");
+  if (pass.length < 6) return err("errD", "Password minimal6 karakter.");
+  if (pass !== pass2) return err("errD", "Password tidak sama.");
+  const users = getUsers();
+  if (users.find(u => u.email === email)) return err("errD", "Email sudah terdaftar — silakan masuk.");
+  users.push({ nama, email, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass: hash(pass), terdaftar: today(), last: today(), status: "aktif", trial: today() });
+  saveUsers(users);
+  localStorage.setItem(SESS_KEY, JSON.stringify({ email, nama }));
+  try { localStorage.setItem("edlyn_name_v1", JSON.stringify(nama.split(" ")[0])); } catch (e2) {}
+  $("#okD").textContent = "Akun dibuat! Mengalihkan ke aplikasi…"; $("#okD").classList.add("show");
+  setTimeout(() => location.href = "index.html", 900);
+});
+
+/* MASUK */
+$("#v-masuk").addEventListener("submit", e => {
+  e.preventDefault(); clearErrs();
+  const email = $("#mEmail").value.trim().toLowerCase(), pass = $("#mPass").value;
+  const users = getUsers();
+  const u = users.find(x => x.email === email);
+  if (!u) return err("errM", "Email belum terdaftar.");
+  if (u.pass !== hash(pass)) return err("errM", "Password salah.");
+  u.last = today(); saveUsers(users);
+  localStorage.setItem(SESS_KEY, JSON.stringify({ email, nama: u.nama }));
+  try { localStorage.setItem("edlyn_name_v1", JSON.stringify(u.nama.split(" ")[0])); } catch (e2) {}
+  location.href = "index.html";
+});
+
+/* LUPA */
+$("#v-lupa").addEventListener("submit", e => {
+  e.preventDefault(); clearErrs();
+  const email = $("#lEmail").value.trim().toLowerCase(), nama = $("#lNama").value.trim();
+  const pass = $("#lPass").value;
+  const users = getUsers();
+  const u = users.find(x => x.email === email && x.nama.toLowerCase() === nama.toLowerCase());
+  if (!u) return err("errL", "Email + nama tidak cocok dengan data pendaftaran.");
+  if (pass.length < 6) return err("errL", "Password baru minimal6 karakter.");
+  u.pass = hash(pass); u.last = today(); saveUsers(users);
+  $("#okL").textContent = "Password baru tersimpan ✓ — silakan masuk."; $("#okL").classList.add("show");
+  setTimeout(() => show("masuk"), 1200);
+});
+
+/* mode dari URL + sesi */
+const mode = new URLSearchParams(location.search).get("mode");
+show(["masuk", "daftar", "lupa"].includes(mode) ? mode : "masuk");
+try { const s = JSON.parse(localStorage.getItem(SESS_KEY)); if (s && mode !== "daftar") { /* tetap di halaman, biarkan pilih */ } } catch (e) {}
+</script>
+</body>
+</html>

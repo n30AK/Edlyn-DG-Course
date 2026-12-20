@@ -12,7 +12,7 @@
 
   /* ── Preferensi ── */
   const KEY = "edlyn_music";
-  const DEF = { on: false, vol: 0.30, tpl: "belajar1", muted: false };
+  const DEF = { on: false, vol: 0.30, tpl: "fokus5", muted: false };
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -44,7 +44,23 @@
     /* ── NYAMAN — Theta / Delta ── */
     { id: "nyaman1",  nama: "Senja Hangat",       mood: "Nyaman",  wave: "Theta", hz: 6,  bpm: 58, root: 98.0,  prog: "warm",  bright: 750,  noise: 0.035, arp: [0,0,4,0,0,0,7,0,0,0,4,0,0,0,7,0], hats: 0, kick: 0, pad: "sine" },
     { id: "nyaman2",  nama: "Selimut Awan",       mood: "Nyaman",  wave: "Delta", hz: 3,  bpm: 48, root: 82.4,  prog: "dream", bright: 560,  noise: 0.05,  arp: [0,0,0,0,0,0,7,0,0,0,0,0,0,0,5,0], hats: 0, kick: 0, pad: "sine" },
-    { id: "nyaman3",  nama: "Mimpi Delta",        mood: "Nyaman",  wave: "Delta", hz: 2,  bpm: 44, root: 73.4,  prog: "calm",  bright: 500,  noise: 0.055, arp: [0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0], hats: 0, kick: 0, pad: "sine" }
+    { id: "nyaman3",  nama: "Mimpi Delta",        mood: "Nyaman",  wave: "Delta", hz: 2,  bpm: 44, root: 73.4,  prog: "calm",  bright: 500,  noise: 0.055, arp: [0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0], hats: 0, kick: 0, pad: "sine" },
+    /* ══ BATCH INSTRUMEN — semangat & fokus belajar (bukan meditasi) ══ */
+    /* ── SEMANGAT ── */
+    { id: "semangat4", nama: "Rimba Bersemangat",  mood: "Semangat", wave: "Alpha", hz: 11, bpm: 84, root: 123.5, prog: "up",    bright: 1600, noise: 0.035, arp: [0,4,7,4,9,7,4,0,7,4,9,4,11,9,7,4], hats: 1, kick: 1, pad: "triangle", color: "guitar", birds: 1 },
+    { id: "semangat5", nama: "Derap Sungai",       mood: "Semangat", wave: "Alpha", hz: 10, bpm: 80, root: 110.0, prog: "warm",  bright: 1500, noise: 0.05,  arp: [0,4,7,12,7,4,9,7,0,4,7,12,11,9,7,4], hats: 1, kick: 1, pad: "triangle", color: "harp", flow: 1 },
+    { id: "semangat6", nama: "Puncak Pegunungan",  mood: "Semangat", wave: "Alpha", hz: 12, bpm: 82, root: 146.8, prog: "up",    bright: 1750, noise: 0.03,  arp: [7,0,4,0,9,0,7,0,12,0,9,0,7,4,0,7], hats: 1, kick: 1, pad: "triangle", color: "flute", wind: 1 },
+    { id: "semangat7", nama: "Biola Menanjak",     mood: "Semangat", wave: "Alpha", hz: 12, bpm: 88, root: 130.8, prog: "up",    bright: 1900, noise: 0.015, arp: [0,4,7,9,7,4,7,11,9,7,4,0,4,7,9,12], hats: 1, kick: 1, pad: "triangle", color: "violin" },
+    { id: "semangat8", nama: "Grand Piano Energi", mood: "Semangat", wave: "Alpha", hz: 10, bpm: 86, root: 130.8, prog: "warm",  bright: 2100, noise: 0.012, arp: [0,7,4,7,9,7,4,0,5,9,7,5,4,7,0,4], hats: 1, kick: 1, pad: "triangle", color: "piano" },
+    /* ── FOKUS ── */
+    { id: "fokus4",   nama: "Harp Harmoni",        mood: "Fokus",   wave: "Alpha", hz: 10, bpm: 66, root: 98.0,  prog: "calm",  bright: 1400, noise: 0.018, arp: [0,7,4,12,7,4,0,9,5,9,7,4,0,7,4,0], hats: 0, kick: 0, pad: "triangle", color: "harp" },
+    { id: "fokus5",   nama: "Piano Klar",          mood: "Fokus",   wave: "Alpha", hz: 10, bpm: 70, root: 110.0, prog: "warm",  bright: 2000, noise: 0.015, arp: [0,0,7,0,4,0,9,0,7,0,4,0,11,0,7,0], hats: 0, kick: 0, pad: "triangle", color: "piano" },
+    { id: "fokus6",   nama: "Biola Alfa",          mood: "Fokus",   wave: "Alpha", hz: 12, bpm: 72, root: 123.5, prog: "calm",  bright: 1700, noise: 0.012, arp: [4,0,7,0,9,0,7,0,4,0,11,0,9,0,7,0], hats: 0, kick: 0, pad: "triangle", color: "violin" },
+    { id: "fokus7",   nama: "Kabut Pegunungan",    mood: "Fokus",   wave: "Alpha", hz: 9,  bpm: 64, root: 87.3,  prog: "calm",  bright: 1300, noise: 0.03,  arp: [0,0,7,0,0,0,4,0,0,0,9,0,0,0,7,0], hats: 0, kick: 0, pad: "sine", color: "flute", wind: 1 },
+    /* ── BELAJAR ── */
+    { id: "belajar4", nama: "Aliran Sungai Belajar", mood: "Belajar", wave: "Alpha", hz: 8, bpm: 62, root: 98.0,  prog: "calm",  bright: 1600, noise: 0.045, arp: [0,0,4,0,7,0,4,0,0,0,9,0,7,0,4,0], hats: 0, kick: 0, pad: "triangle", color: "piano", flow: 1 },
+    { id: "belajar5", nama: "Rimba Klasik",        mood: "Belajar", wave: "Alpha", hz: 9,  bpm: 60, root: 110.0, prog: "warm",  bright: 1500, noise: 0.035, arp: [0,4,0,7,0,9,0,7,0,4,0,12,0,7,0,4], hats: 0, kick: 0, pad: "triangle", color: "harp", birds: 1 },
+    { id: "belajar6", nama: "Lembah Harpa",        mood: "Belajar", wave: "Alpha", hz: 8,  bpm: 56, root: 82.4,  prog: "dream", bright: 1350, noise: 0.02,  arp: [0,7,0,4,0,12,0,7,0,5,0,9,0,7,0,4], hats: 0, kick: 0, pad: "triangle", color: "harp" }
   ];
   const tplOf = id => TPL.find(t => t.id === id) || TPL[0];
   const WAVE_GLYPH = { Alpha: "α", Theta: "θ", Delta: "δ" };
@@ -78,7 +94,7 @@
     const car = 200;
     const mk = (freq, pan) => {
       const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
-      const g = ctx.createGain(); g.gain.value = 0.011; /* samar di balik musik */
+      const g = ctx.createGain(); g.gain.value = 0.005; /* sangat samar di balik musik */
       const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       o.connect(g);
       if (p) { p.pan.value = pan; g.connect(p); p.connect(bus); } else g.connect(bus);
@@ -86,11 +102,11 @@
     };
     waveL = mk(car, -1); waveR = mk(car + t.hz, 1);
     /* AM halus pada derau udara — terdengar di speaker biasa */
-    amGain = ctx.createGain(); amGain.gain.value = 0.02;
+    amGain = ctx.createGain(); amGain.gain.value = 0.011;
     const air = ctx.createOscillator(); air.type = "sine"; air.frequency.value = 432;
     air.connect(amGain); amGain.connect(bus);
     lfo = ctx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = t.hz;
-    const lg = ctx.createGain(); lg.gain.value = 0.008; /* kedalaman samar */
+    const lg = ctx.createGain(); lg.gain.value = 0.0035; /* kedalaman ekstra samar */
     lfo.connect(lg); lg.connect(amGain.gain);
     air.start(); lfo.start();
     waveL._air = air; waveL._lfo = lfo;
@@ -104,23 +120,82 @@
   function startNoise(t) {
     if (!ctx || noiseSrc) return;
     noiseSrc = ctx.createBufferSource(); noiseSrc.buffer = noiseBuf; noiseSrc.loop = true;
-    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.6;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.6;
     const g = ctx.createGain(); g.gain.value = t.noise;
+    if (t.flow) {
+      /* Sungai — air mengalir: sapuan frekuensi lambat */
+      bp.frequency.value = 750; bp.Q.value = 0.9;
+      const nl = ctx.createOscillator(); nl.type = "sine"; nl.frequency.value = 0.13;
+      const ng = ctx.createGain(); ng.gain.value = 480;
+      nl.connect(ng); ng.connect(bp.frequency); nl.start();
+      noiseSrc._nl = nl;
+    } else if (t.wind) {
+      /* Angin pegunungan — napas panjang pada volume */
+      bp.frequency.value = 540; bp.Q.value = 0.35;
+      const wl = ctx.createOscillator(); wl.type = "sine"; wl.frequency.value = 0.07;
+      const wg = ctx.createGain(); wg.gain.value = t.noise * 0.55;
+      wl.connect(wg); wg.connect(g.gain); wl.start();
+      noiseSrc._wl = wl;
+    } else { bp.frequency.value = 900; }
     noiseSrc.connect(bp); bp.connect(g); g.connect(bus); noiseSrc.start();
     noiseSrc._g = g;
   }
-  function stopNoise() { if (noiseSrc) { try { noiseSrc.stop(); } catch (e) {} noiseSrc = null; } }
+  function stopNoise() {
+    if (!noiseSrc) return;
+    [noiseSrc._nl, noiseSrc._wl].forEach(o => { if (o) { try { o.stop(); } catch (e) {} } });
+    try { noiseSrc.stop(); } catch (e) {}
+    noiseSrc = null;
+  }
 
   /* Catatan satu-shot */
-  function pluck(freq, at, dur, vol, type, cut) {
+  function pluck(freq, at, dur, vol, type, cut, opt) {
+    opt = opt || {};
     const o = ctx.createOscillator(); o.type = type || "triangle"; o.frequency.value = freq;
     const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut || 2400;
     const g = ctx.createGain();
+    const atk = opt.attack || 0.02, dec = opt.decay || dur;
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(vol, at + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    g.gain.exponentialRampToValueAtTime(vol, at + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dec);
     o.connect(f); f.connect(g); g.connect(bus);
-    o.start(at); o.stop(at + dur + 0.05);
+    o.start(at); o.stop(at + Math.max(dec, dur) + 0.05);
+    /* partial piano (inharmonis lembut) */
+    if (opt.part) {
+      const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = freq * opt.part;
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, at); g2.gain.exponentialRampToValueAtTime(vol * 0.35, at + 0.015);
+      g2.gain.exponentialRampToValueAtTime(0.0001, at + dec * 0.6);
+      o2.connect(f); o2.connect(g2); g2.connect(f);
+      o2.start(at); o2.stop(at + dec + 0.05);
+    }
+  }
+  /* Melodi bernapas — biola (saw+getar) & suling (sine+getar) */
+  function lead(freq, at, dur, vol, type, cut, vibHz, vibC) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq;
+    const vib = ctx.createOscillator(); vib.type = "sine"; vib.frequency.value = vibHz || 5.4;
+    const vg = ctx.createGain(); vg.gain.value = vibC == null ? 4.5 : vibC; /* cents */
+    vib.connect(vg); vg.connect(o.detune);
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut || 2800; f.Q.value = 0.7;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.10);
+    g.gain.setValueAtTime(vol, at + dur * 0.68);
+    g.gain.linearRampToValueAtTime(0.0001, at + dur);
+    o.connect(f); f.connect(g); g.connect(bus);
+    o.start(at); o.stop(at + dur + 0.06); vib.start(at); vib.stop(at + dur + 0.06);
+  }
+  /* Kicau burung — hutan */
+  function chirp(at) {
+    const o = ctx.createOscillator(); o.type = "sine";
+    const f0 = 950 + Math.random() * 950;
+    o.frequency.setValueAtTime(f0, at);
+    o.frequency.exponentialRampToValueAtTime(f0 * 1.7, at + 0.06);
+    o.frequency.exponentialRampToValueAtTime(f0 * 1.15, at + 0.13);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.016, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.15);
+    o.connect(g); g.connect(bus); o.start(at); o.stop(at + 0.17);
   }
   function kick(at) {
     const o = ctx.createOscillator(); o.type = "sine";
@@ -178,8 +253,16 @@
       const a = t.arp[s];
       if (a) {
         const semi = chordNow.includes(a) ? a : chordNow[s % chordNow.length];
-        pluck(t.root * 2 * Math.pow(2, semi / 12), nextT, 0.55, 0.06, t.pad === "sine" ? "triangle" : "triangle", 2600);
+        const f = t.root * 2 * Math.pow(2, semi / 12);
+        const c = t.color;
+        if (c === "violin") lead(f, nextT, stepDur * 2.4, 0.05, "sawtooth", 2300, 5.4, 5);
+        else if (c === "flute") lead(f, nextT, stepDur * 2.2, 0.055, "sine", 2000, 5.0, 3.5);
+        else if (c === "piano") pluck(f, nextT, 0.7, 0.065, "triangle", 3000, { decay: 0.9, part: 2.01 });
+        else if (c === "harp") pluck(f, nextT, 1.1, 0.055, "triangle", 2700, { decay: 1.3 });
+        else if (c === "guitar") pluck(f, nextT, 0.6, 0.06, "triangle", 2500, { decay: 0.65 });
+        else pluck(f, nextT, 0.55, 0.06, "triangle", 2600);
       }
+      if (t.birds && Math.random() < 0.014) chirp(nextT + Math.random() * stepDur * 5);
       if (t.hats && s % 4 === 2) hat(nextT);
       if (t.kick && (s === 0 || s === 8)) kick(nextT);
       nextT += stepDur; step++;
@@ -325,7 +408,7 @@
 
   window.EdlynMusic = {
     duck, start, stop, toggle, setVol, setMuted, select,
-    state: () => Object.assign({}, st, { playing, ducked }),
+    state: () => Object.assign({}, st, { playing, ducked, waveVol: 0.005, waveCount: TPL.length }),
     templates: () => TPL.slice()
   };
 })();

@@ -151,6 +151,13 @@ const saveUsers = u => localStorage.setItem(USERS_KEY, JSON.stringify(u));
 const hash = p => btoa("ed::" + p); /* obrolan demo-grade — produksi: bcrypt/OTP */
 const today = () => new Date().toISOString().slice(0, 10);
 
+/* —— Supabase: pendaftar tersimpan di cloud agar admin memantau lintas perangkat (pilot) —— */
+const SB_URL = "https://qqznhuykohbcstbwhdof.supabase.co", SB_KEY = "sb_publishable_0x3H6nc2yI5Rjdcnho6BHA_rIhOPpOq";
+const sbHeaders = { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
+async function sbPush(u) { try { await fetch(SB_URL + "/rest/v1/reg_users", { method: "POST", headers: Object.assign({}, sbHeaders, { Prefer: "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(u) }); } catch (e) {} }
+async function sbTouch(email) { try { await fetch(SB_URL + "/rest/v1/reg_users?email=eq." + encodeURIComponent(email), { method: "PATCH", headers: Object.assign({}, sbHeaders, { Prefer: "return=minimal" }), body: JSON.stringify({ last: today() }) }); } catch (e) {} }
+async function sbLogin(email) { try { const r = await fetch(SB_URL + "/rest/v1/reg_users?email=eq." + encodeURIComponent(email) + "&select=*", { headers: sbHeaders }); if (!r.ok) return null; const a = await r.json(); return a[0] || null; } catch (e) { return null; } }
+
 function show(v) {
   ["masuk", "daftar", "lupa"].forEach(x => $("#v-" + x).hidden = x !== v);
   $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
@@ -178,6 +185,7 @@ $("#v-daftar").addEventListener("submit", e => {
   if (users.find(u => u.email === email)) return err("errD", "Email sudah terdaftar — silakan masuk.");
   users.push({ nama, email, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass: hash(pass), terdaftar: today(), last: today(), status: "aktif", trial: today() });
   saveUsers(users);
+  sbPush({ email, nama, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass_hash: hash(pass), terdaftar: today(), last: today(), status: "aktif", trial: today(), source: "website" });
   localStorage.setItem(SESS_KEY, JSON.stringify({ email, nama }));
   try { localStorage.setItem("edlyn_name_v1", JSON.stringify(nama.split(" ")[0])); } catch (e2) {}
   $("#okD").textContent = "Akun dibuat! Mengalihkan ke aplikasi…"; $("#okD").classList.add("show");
@@ -185,14 +193,21 @@ $("#v-daftar").addEventListener("submit", e => {
 });
 
 /* MASUK */
-$("#v-masuk").addEventListener("submit", e => {
+$("#v-masuk").addEventListener("submit", async e => {
   e.preventDefault(); clearErrs();
   const email = $("#mEmail").value.trim().toLowerCase(), pass = $("#mPass").value;
   const users = getUsers();
-  const u = users.find(x => x.email === email);
-  if (!u) return err("errM", "Email belum terdaftar.");
-  if (u.pass !== hash(pass)) return err("errM", "Password salah.");
+  let u = users.find(x => x.email === email);
+  if (!u) {
+    const r = await sbLogin(email); /* login lintas perangkat via Supabase */
+    if (r && r.pass_hash === hash(pass)) {
+      u = { nama: r.nama, email: r.email, kelas: r.kelas, jalur: r.jalur, pass: r.pass_hash, terdaftar: r.terdaftar, last: today(), status: r.status || "aktif", trial: r.trial };
+      users.push(u); saveUsers(users);
+    } else if (r) { return err("errM", "Password salah."); }
+    else { return err("errM", "Email belum terdaftar."); }
+  } else if (u.pass !== hash(pass)) { return err("errM", "Password salah."); }
   u.last = today(); saveUsers(users);
+  sbTouch(email);
   localStorage.setItem(SESS_KEY, JSON.stringify({ email, nama: u.nama }));
   try { localStorage.setItem("edlyn_name_v1", JSON.stringify(u.nama.split(" ")[0])); } catch (e2) {}
   location.href = "index.html";

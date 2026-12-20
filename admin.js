@@ -16,7 +16,8 @@ const K = {
   tasks: "edlyn_admin_tasks", hrd: "edlyn_admin_hrd", journal: "edlyn_admin_journal",
   po: "edlyn_admin_po", inv: "edlyn_admin_inv", sess: "edlyn_admin_sess",
   lic: "edlyn_admin_lic", pricing: "edlyn_admin_pricing", audit: "edlyn_admin_audit",
-  content: "edlyn_admin_content", proyek: "edlyn_admin_proyek", reg: "edlyn_reg_users"
+  content: "edlyn_admin_content", proyek: "edlyn_admin_proyek", reg: "edlyn_reg_users",
+  sim3d: "edlyn_admin_sim3d"
 };
 const DEF_PIN = "edlyn2026";
 const fmtIDR = n => "Rp" + Math.round(+n || 0).toLocaleString("id-ID");
@@ -308,9 +309,39 @@ RENDER.overview = function () {
   </div>`;
 };
 
+/* ================= SUPABASE (pantau pendaftar lintas perangkat) ================= */
+const SB_URL = "https://qqznhuykohbcstbwhdof.supabase.co", SB_KEY = "sb_publishable_0x3H6nc2yI5Rjdcnho6BHA_rIhOPpOq";
+const sbHeaders = { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
+async function sbFetch() {
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/reg_users?select=nama,email,kelas,jalur,pass_hash,terdaftar,last,status,trial&order=created_at.asc&limit=500", { headers: sbHeaders });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+let sbBusy = false;
+async function sbSyncCRM() {
+  if (sbBusy) return; sbBusy = true;
+  try {
+    const rows = await sbFetch();
+    if (rows && rows.length) {
+      const regs = LS.get(K.reg, []);
+      const have = new Set(regs.map(r => (r.email || "").toLowerCase()));
+      let add = 0;
+      rows.forEach(r => {
+        if (r.email && !have.has(r.email.toLowerCase())) {
+          regs.push({ nama: r.nama, email: r.email, kelas: r.kelas || "XII", jalur: r.jalur || "IPA", pass: r.pass_hash, terdaftar: r.terdaftar, last: r.last, status: r.status || "aktif", trial: r.trial, sumber: "website" });
+          have.add(r.email.toLowerCase()); add++;
+        }
+      });
+      if (add) { LS.set(K.reg, regs); logAudit("\u2601\ufe0f", "Sinkron Supabase: +" + add + " pendaftar"); RENDER.crm(); }
+    }
+  } catch (e) {} finally { sbBusy = false; }
+}
 /* ================= CRM ================= */
 let crmQ = "", crmSeg = "Semua", crmTab = "daftar";
 RENDER.crm = function () {
+  sbSyncCRM();
   const users = getUsers();
   const regs = LS.get(K.reg, []);
   const seg = users.filter(u => crmSeg === "Semua" || u.jalur === crmSeg)
@@ -754,13 +785,20 @@ RENDER.cms = function () {
     wireCmsTabs();
     return;
   }
-  /* ---- SIMULASI3D (roadmap) ---- */
-  const rencana = [
-    ["🧪", "Lab Virtual Kimia", "Reaksi asam-basa, titrasi3D interaktif", "Q12027"],
-    ["🧬", "Model Sel & DNA", "Memutar organel, penyuntingan gen", "Q12027"],
-    ["🌍", "Tata Surya & Bumi", "Orbit planet, tektonik, iklim", "Q22027"],
-    ["⚡", "Lab Fisika Optik", "Cahaya, lensa, spektrum", "Q22027"]
+  /* ---- SIMULASI3D (modul aktif: aset + tautan bab) ---- */
+  const IDB3D = {
+    open() { return new Promise((res, rej) => { const r = indexedDB.open("edlyn3d", 1); r.onupgradeneeded = () => r.result.createObjectStore("glb"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+    async put(id, blob) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction("glb", "readwrite"); tx.objectStore("glb").put(blob, id); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); },
+    async get(id) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction("glb", "readonly"); const rq = tx.objectStore("glb").get(id); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); },
+    async del(id) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction("glb", "readwrite"); tx.objectStore("glb").delete(id); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); }
+  };
+  const s3Seed = [
+    { id: "S3-01", judul: "Lab Virtual Kimia — Titrasi", bab: "Kimia XI · Asam-Basa", jenis: "Laboratorium virtual", file: null, size: 0, status: "roadmap", ubah: dayStr() },
+    { id: "S3-02", judul: "Model Sel & DNA3D", bab: "Biologi X · Sel", jenis: "Model3D", file: null, size: 0, status: "draft", ubah: dayStr() },
+    { id: "S3-03", judul: "Tata Surya Interaktif", bab: "IPA VII · Tata Surya", jenis: "Visualisasi konsep", file: null, size: 0, status: "roadmap", ubah: dayStr() }
   ];
+  const s3All = LS.get(K.sim3d, null) || (LS.set(K.sim3d, s3Seed), s3Seed);
+  const babOpts = LS.get(K.content, []).map(c => c.judul);
   $("#content").innerHTML = `
   <div class="tabs">
     <button class="tab" data-cmstab="statistik">📊 Statistik</button>
@@ -768,18 +806,91 @@ RENDER.cms = function () {
     <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
     <button class="tab on" data-cmstab="sim3d">🧊 Simulasi3D</button>
   </div>
-  <div class="card">
-    <h3>🧊 Simulasi3D untuk Pelajaran — Modul Mendatang</h3>
-    <div class="sub">Sub modul ini akan menampung simulasi3D (WebGL/Three.js) yang terhubung ke bab materi &amp; soal aplikasi siswa — laboratorium virtual, model3D, dan interaksi langsung.</div>
-    <div class="grid g4">
-      ${rencana.map(([i, n, d, q]) => `<div class="mod-tile" style="flex-direction:column;align-items:flex-start;gap:6px">
-        <span class="m-ico">${i}</span><div><b>${n}</b><small>${d}</small></div>
-        <span class="badge b-wait">Rencana ${q}</span></div>`).join("")}
+  <div class="stat-strip">
+    <div class="mini">Total scene<b>${s3All.length}</b></div>
+    <div class="mini">Punya file GLB<b>${s3All.filter(s => s.file).length}</b></div>
+    <div class="mini">Terbit<b>${s3All.filter(s => s.status === "terbit").length}</b></div>
+    <div class="mini">Roadmap<b>${s3All.filter(s => s.status === "roadmap").length}</b></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>🧊 Simulasi3D untuk Pelajaran — Aset &amp; Scene</h3>
+      <div class="sub">Simpan scene (GLB/GLTF) + tautkan ke bab e-book. Pratinjau WebGL memakai model-viewer (butuh internet).</div>
+      <div class="form-row">
+        <div class="fld"><label>Judul scene *</label><input id="s3Judul" placeholder="mis. Lab Virtual Kimia — Titrasi"></div>
+        <div class="fld"><label>Tautan bab e-book</label><input id="s3Bab" list="s3BabList" placeholder="mis. Kimia XI · Asam-Basa"><datalist id="s3BabList">${babOpts.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
+      </div>
+      <div class="form-row">
+        <div class="fld"><label>Jenis</label><select id="s3Jenis"><option>Laboratorium virtual</option><option>Model3D</option><option>Visualisasi konsep</option><option>Interaktif soal</option></select></div>
+        <div class="fld"><label>Status</label><select id="s3Stat"><option>draft</option><option>roadmap</option><option>siap uji</option><option>terbit</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="fld" style="flex:2"><label>File scene (.glb / .gltf, maks25 MB)</label><input type="file" id="s3File" accept=".glb,.gltf,model/gltf-binary"></div>
+        <div class="fld"><label>ID (edit)</label><input id="s3Id" placeholder="otomatis" readonly></div>
+      </div>
+      <div class="toolbar"><button class="btn-primary" id="s3Save">💾 Simpan Scene</button><button class="btn-ghost btn-sm" id="s3Reset">Bersihkan Form</button></div>
     </div>
-    <div class="hint" style="margin-top:14px">Status: perencanaan — konten Simulasi3D sudah bisa dicatat lewat tab <b>Tambah / Ubah</b> (jenis: Simulasi3D, status: roadmap) agar terpantau di antrean CMS. Integrasi WebGL menyusul setelah pilot uji coba pengguna.</div>
-  </div>`;
+    <div class="card">
+      <h3>🎬 Daftar Scene</h3>
+      <div class="sub">Klik 👁 untuk pratinjau model3D langsung di browser</div>
+      <table class="tbl"><thead><tr><th>ID</th><th>Scene</th><th>Bab</th><th>File</th><th>Status</th><th></th></tr></thead>
+      <tbody>${s3All.map(s => `<tr>
+        <td>${s.id}</td><td><b>${esc(s.judul)}</b><br><small style="color:#8fa1c4">${esc(s.jenis)} · ubah ${esc(s.ubah)}</small></td>
+        <td>${esc(s.bab || "—")}</td>
+        <td>${s.file ? `${esc(s.file)}<br><small>${(s.size / 1024 / 1024).toFixed(1)} MB</small>` : "<span class='badge b-wait'>belum ada</span>"}</td>
+        <td><span class="badge ${s.status === "terbit" ? "b-ok" : s.status === "siap uji" ? "b-run" : "b-wait"}">${s.status}</span></td>
+        <td style="white-space:nowrap">${s.file ? `<button class="btn-ghost btn-sm" data-s3prev="${s.id}">👁</button> ` : ""}<button class="btn-ghost btn-sm" data-s3edit="${s.id}">✏️</button> <button class="btn-danger" data-s3del="${s.id}">×</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada scene — tambahkan lewat formulir.</td></tr>`}</tbody></table>
+    </div>
+  </div>
+  <div class="hint" style="margin-top:12px">Roadmap pengembangan: laboratorium virtual (titrasi, optik), model anatomi, tata surya — semuanya terekam di sini per aksi, lengkap dengan tautan bab e-book &amp; file GLB.</div>`;
+  $("#s3Save").addEventListener("click", async () => {
+    const judul = $("#s3Judul").value.trim(); if (!judul) return toast("Judul scene wajib diisi");
+    const all = LS.get(K.sim3d, []); const id = $("#s3Id").value.trim() || "S3-" + String(all.length + 1).padStart(2, "0");
+    const f = $("#s3File").files[0]; let nama = null, size = 0;
+    if (f) {
+      if (!/\.(glb|gltf)$/i.test(f.name)) return toast("File harus .glb atau .gltf");
+      if (f.size > 25 * 1024 * 1024) return toast("Ukuran maksimal25 MB");
+      try { await IDB3D.put(id, f); nama = f.name; size = f.size; } catch (e) { return toast("Gagal menyimpan file: " + e.message); }
+    }
+    const prev = all.find(s => s.id === id);
+    const row = { id, judul, bab: $("#s3Bab").value.trim() || "—", jenis: $("#s3Jenis").value, status: $("#s3Stat").value, file: nama || (prev ? prev.file : null), size: size || (prev ? prev.size : 0), ubah: dayStr() };
+    const i = all.findIndex(s => s.id === id);
+    if (i >= 0) all[i] = row; else all.push(row);
+    LS.set(K.sim3d, all);
+    logAudit("🧊", `Scene Simulasi3D ${i >= 0 ? "diperbarui" : "ditambahkan"}: ${judul}`); toast("Scene tersimpan ✓");
+    RENDER.cms();
+  });
+  $("#s3Reset").addEventListener("click", () => { ["s3Judul", "s3Bab", "s3Id"].forEach(x => $("#" + x).value = ""); $("#s3File").value = ""; });
+  $$("#content [data-s3edit]").forEach(b => b.addEventListener("click", () => {
+    const s = LS.get(K.sim3d, []).find(x => x.id === b.dataset.s3edit); if (!s) return;
+    $("#s3Id").value = s.id; $("#s3Judul").value = s.judul; $("#s3Bab").value = s.bab === "—" ? "" : s.bab; $("#s3Jenis").value = s.jenis; $("#s3Stat").value = s.status; $("#s3File").value = "";
+    toast("Mode edit: " + s.id);
+  }));
+  $$("#content [data-s3del]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Hapus scene ini?")) return;
+    const id = b.dataset.s3del;
+    LS.set(K.sim3d, LS.get(K.sim3d, []).filter(s => s.id !== id));
+    try { await IDB3D.del(id); } catch (e) {}
+    logAudit("🧊", `Scene dihapus: ${id}`); toast("Scene dihapus"); RENDER.cms();
+  }));
+  $$("#content [data-s3prev]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.s3prev;
+    try {
+      const blob = await IDB3D.get(id); if (!blob) return toast("File tidak ditemukan");
+      const url = URL.createObjectURL(blob);
+      await import("https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js");
+      let ov = document.getElementById("s3Overlay");
+      if (!ov) { ov = document.createElement("div"); ov.id = "s3Overlay"; document.body.appendChild(ov); }
+      ov.innerHTML = `<div class="card" style="position:fixed;inset:6% 8%;z-index:80;background:#fff;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 80px rgba(0,0,0,.35)">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b>🧊 Pratinjau ${id}</b><button class="btn-ghost btn-sm" id="s3Close">Tutup ×</button></div>
+        <model-viewer src="${url}" camera-controls auto-rotate style="width:100%;height:70vh;background:#0d1630;border-radius:12px"></model-viewer></div>`;
+      ov.style.display = "block";
+      $("#s3Close").onclick = () => { ov.style.display = "none"; ov.innerHTML = ""; URL.revokeObjectURL(url); };
+    } catch (e) { toast("Pratinjau gagal (butuh internet untuk model-viewer)"); }
+  }));
   wireCmsTabs();
 };
+
 function wireCmsTabs() {
   $$("#content [data-cmstab]").forEach(b => b.addEventListener("click", () => { cmsTab = b.dataset.cmstab; RENDER.cms(); }));
 }

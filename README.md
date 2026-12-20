@@ -12,13 +12,14 @@ Bank soal **6.800+ butir** (2019–2025, 18 mapel — IPA 150 soal/mapel, lainny
 |---|---|
 | **Sumber desain** | "Portal Edukasi" oleh **Bayu** — [Figma Community](https://www.figma.com/community/file/1560683664201983817/portal-edukasi) |
 | **Sumber desain (2)** | "SkillRise / Online Course E-Learning" oleh **Muhammad Owais** — [Figma Community](https://www.figma.com/community/file/1499657205265168928/skillrise-online-course-e-learning-educational-website-ui-template-design-in-light-theme), **CC BY 4.0** |
+| **Sumber desain (3)** | "E learning website" oleh **Pratiksha singh** — [Figma Community](https://www.figma.com/community/file/1317026598757357432/e-learning-website), **CC BY 4.0** (layout landing: hero + kartu statistik melayang) |
 | **Lisensi** | **CC BY 4.0** (Creative Commons Attribution 4.0 International) |
 | **Modifikasi** | ✅ Diizinkan |
 | **Penggunaan komersial** | ✅ Diizinkan |
 | **Syarat** | ✍️ Atribusi + tautan lisensi + penandaan bila diadaptasi |
 | **Kesimpulan** | **AMAN** — struktur portal (kartu materi, "Lanjutkan Belajar", ranking populer, CTA berbagi) diadaptasi dengan atribusi di halaman **Tentang & Lisensi** aplikasi |
 
-**Atribusi:** UX/UI Edlyn DG Course diadaptasi dari desain "Portal Edukasi" oleh Bayu (Figma Community), berlisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Perubahan: palet warna, ikon sistem (SVG orisinal), konten seluruhnya, struktur fitur, dan penambahan modul AI multi-agent. Desain tambahan "SkillRise / Online Course E-Learning" oleh Muhammad Owais (Figma Community, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) mengadaptasi tema terang, hero, dan gaya kartu — dengan palet, ilustrasi, konten, dan fitur yang seluruhnya diubah.
+**Atribusi:** UX/UI Edlyn DG Course diadaptasi dari desain "Portal Edukasi" oleh Bayu (Figma Community), berlisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Perubahan: palet warna, ikon sistem (SVG orisinal), konten seluruhnya, struktur fitur, dan penambahan modul AI multi-agent. Desain tambahan "SkillRise / Online Course E-Learning" oleh Muhammad Owais (Figma Community, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) mengadaptasi tema terang, hero, dan gaya kartu — dengan palet, ilustrasi, konten, dan fitur yang seluruhnya diubah. Layout landing juga mengadaptasi "E learning website" oleh Pratiksha singh (Figma Community, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) — pola hero + kartu statistik melayang, dengan palet, tipografi, konten, dan gaya kartu milik aplikasi siswa Edlyn DG Course yang seluruhnya berbeda.
 
 ---
 

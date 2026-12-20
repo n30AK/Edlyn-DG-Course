@@ -293,9 +293,13 @@ window.EdlynAI = (function () {
 
   /* =========================================================
      REGENERATIVE KNOWLEDGE — regenerasi daring + memori kontinyu
+     MANDAT MULTI-AGEN: setiap kali koneksi internet tersedia, Agen
+     Pencari WAJIB menelusuri SEMUA sumber secara otonom — endpoint AI
+     milik user (bila diset), Wikipedia Indonesia, lalu fallback
+     Wikipedia Inggris — tanpa perintah user, termasuk mengejar
+     antrean pertanyaan yang tertunda saat offline.
      1) Hasil percakapan otomatis disimpan sebagai pengetahuan lokal.
-     2) Bila pertanyaan tak ada di basis lokal & online → cari ke
-        Wikipedia Indonesia (tanpa kunci) atau endpoint AI milik user.
+     2) Bila tak ada di basis lokal & online → cari ke semua sumber.
      3) Jawaban daring dilampirkan materi terkait + disimpan ke memori
         sehingga pertanyaan lanjutan dijawab dari memori yang tumbuh.
      ========================================================= */
@@ -361,24 +365,48 @@ window.EdlynAI = (function () {
     return out.slice(0, 2).map(({ score, ...r }) => r);
   }
 
-  /* Pencarian Wikipedia Indonesia (CORS publik, tanpa kunci) */
-  async function wikiLookup(q) {
-    const s = await fetch("https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q) + "&srlimit=1&format=json&origin=*", { headers: { Accept: "application/json" } });
-    if (!s.ok) throw new Error("wiki-search " + s.status);
+  /* Pencarian satu Wikipedia (CORS publik, tanpa kunci) */
+  async function wikiLangLookup(q, lang) {
+    const base = "https://" + lang + ".wikipedia.org";
+    const s = await fetch(base + "/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q) + "&srlimit=1&format=json&origin=*", { headers: { Accept: "application/json" } });
+    if (!s.ok) throw new Error("wiki-search-" + lang + " " + s.status);
     const j = await s.json();
     const hit = j.query && j.query.search && j.query.search[0];
     if (!hit) return null;
-    const r = await fetch("https://id.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), { headers: { Accept: "application/json" } });
+    const r = await fetch(base + "/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), { headers: { Accept: "application/json" } });
     if (!r.ok) return null;
     const d = await r.json();
     if (!d.extract) return null;
+    let text = String(d.extract).trim();
+    if (text.length < 180) { /* extract pendek → ambil paragraf pembuka yang lebih lengkap */
+      try {
+        const e2 = await fetch(base + "/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&titles=" + encodeURIComponent(hit.title) + "&format=json&origin=*", { headers: { Accept: "application/json" } });
+        if (e2.ok) {
+          const j2 = await e2.json();
+          const pg = j2.query && j2.query.pages && Object.values(j2.query.pages)[0];
+          if (pg && pg.extract && pg.extract.length > text.length) text = String(pg.extract).trim().slice(0, 1500);
+        }
+      } catch (e) {}
+    }
     return {
-      text: String(d.extract).trim(),
+      text: text,
       url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page,
       img: d.thumbnail && d.thumbnail.source,
       title: d.title,
-      source: "Wikipedia — " + d.title
+      source: (lang === "id" ? "Wikipedia Indonesia" : "Wikipedia EN") + " — " + d.title
     };
+  }
+  /* Agen Pencari: telusuri SEMUA sumber daring sampai dapat jawaban */
+  async function wikiLookup(q) {
+    let lastErr = null;
+    for (const lang of ["id", "en"]) {
+      try {
+        const hit = await wikiLangLookup(q, lang);
+        if (hit && hit.text) return hit;
+      } catch (e) { lastErr = e; }
+    }
+    if (lastErr) throw lastErr;
+    return null;
   }
   /* Endpoint AI OpenAI-compatible milik user (opsional) */
   async function aiAsk(q, cfg) {
@@ -391,7 +419,7 @@ window.EdlynAI = (function () {
       body: JSON.stringify({
         model: cfg.model || "gpt-4o-mini", temperature: 0.4,
         messages: [
-          { role: "system", content: "Kamu Edlyn, AI companion Edlyn DG Course untuk siswa SMA (IPS, target S1 Psikologi). Jawab Bahasa Indonesia hangat, runtut, padat (maksimum 250 kata), langsung ke inti, beri satu contoh bila relevan, tanpa markdown berat." },
+          { role: "system", content: "Kamu Edlyn, AI companion Edlyn DG Course untuk siswa SMA jalur " + (function(){ try { return (window.EDLYN && window.EDLYN.trackName) ? window.EDLYN.trackName() : "IPS"; } catch (e) { return "IPS"; } })() + ", target S1 " + (function(){ try { return (window.EDLYN && window.EDLYN.majorName) ? window.EDLYN.majorName() : "Psikologi"; } catch (e) { return "Psikologi"; } })() + ". Jawab Bahasa Indonesia hangat, runtut, padat (maksimum 250 kata), langsung ke inti, beri satu contoh bila relevan, tanpa markdown berat." },
           { role: "user", content: String(q) }
         ]
       })
@@ -413,7 +441,7 @@ window.EdlynAI = (function () {
     if (!out) return { pending: true, err: lastErr && lastErr.message };
     const rel = relatedTo(text);
     const relLine = rel.length ? "\n\n🔗 Materi terkait:\n" + rel.map(r => "• " + r.label).join("\n") : "";
-    const srcLine = "\n\n🌐 Sumber: " + out.source + " — disimpan ke memori lokal Edlyn, jadi pertanyaan lanjutan akan langsung saya jawab dari memori ini tanpa mencari ulang.";
+    const srcLine = "\n\n🌐 Sumber: " + out.source + " — ditemukan otomatis oleh Agen Pencari saat daring; disimpan ke memori lokal Edlyn, jadi pertanyaan lanjutan akan langsung saya jawab dari memori ini tanpa mencari ulang.";
     const body = out.text + relLine + srcLine;
     saveLive({ id: "live-" + slug(text), title: "Daring — " + String(text).slice(0, 60), tags: Array.from(new Set(toks(text))).slice(0, 8), body: out.text, source: out.source, url: out.url });
     rememberExchange(text, body, "regenerasi daring");
@@ -428,7 +456,7 @@ window.EdlynAI = (function () {
   async function processPending() {
     const list = loadArr(PEND_KEY); if (!list.length) return [];
     const done = [];
-    for (const item of list.slice(0, 6)) {
+    for (const item of list.slice(0, 12)) {
       try { const r = await regen(item.q, {}, "auto"); if (r && r.text) done.push({ q: item.q, result: r }); } catch (e) {}
     }
     if (done.length) saveArr(PEND_KEY, loadArr(PEND_KEY).filter(x => !done.some(d => d.q === x.q)));

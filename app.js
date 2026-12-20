@@ -278,6 +278,33 @@ const IPA_SUBJ = new Set(["Fisika","Kimia","Biologi","IPAS"]);
 function trackName(){ try{ return localStorage.getItem("edlyn_track") === "IPA" ? "IPA" : "IPS"; }catch(e){ return "IPS"; } }
 function subjTrackOK(name){ return trackName() === "IPA" ? !IPS_SUBJ.has(name) : !IPA_SUBJ.has(name); }
 function catTrackOK(cat){ return trackName() === "IPA" ? !IPS_SUBJ.has(cat) : !IPA_SUBJ.has(cat); }
+/* ===== Relevansi e-book: jalur aktif + fakultas/jurusan tujuan ===== */
+const SHARED_CATS = ["Bahasa Indonesia","Bahasa Inggris","Matematika","Pendidikan Kewarganegaraan","Strategi UTBK"];
+const MAJOR_CATS = {
+  "Psikologi":["Pengantar Psikologi","Statistika"],
+  "Ekonomi":["Ekonomi","Statistika"],"Manajemen":["Ekonomi","Statistika"],"Akuntansi":["Ekonomi","Statistika"],
+  "Hukum":["Pendidikan Kewarganegaraan","Ekonomi","Sejarah"],
+  "Ilmu Komunikasi":["Bahasa Indonesia","Sosiologi"],"Ilmu Politik":["Pendidikan Kewarganegaraan","Sosiologi","Sejarah"],
+  "Sosiologi":["Sosiologi","Geografi"],"Hubungan Internasional":["Geografi","Sejarah","Bahasa Inggris"],
+  "Pendidikan":["Bahasa Indonesia","Pendidikan Kewarganegaraan","Matematika"],
+  "Kesehatan Masyarakat":["Biologi","IPAS","Statistika"],"Antropologi":["Sosiologi","Geografi","Sejarah"],
+  "Kedokteran":["Biologi","IPAS","Kimia"],"Kedokteran Gigi":["Biologi","Kimia","IPAS"],"Farmasi":["Kimia","Biologi"],
+  "Teknik Lingkungan":["Fisika","Kimia","Matematika"],"Arsitektur":["Fisika","Matematika"],
+  "Biologi":["Biologi","IPAS"],"Kimia":["Kimia","Biologi"],"Fisika":["Fisika","Matematika"],
+  "Pendidikan IPA":["IPAS","Biologi","Kimia","Fisika"],"Keperawatan":["Biologi","IPAS","Kimia"],
+  "Teknik Industri":["Fisika","Matematika"],"Statistika":["Statistika","Matematika"]
+};
+function majorCats(){ return MAJOR_CATS[majorName()] || []; }
+function bookRelevant(b){ const c = majorCats(); return c.includes(b.cat) ? 2 : (SHARED_CATS.includes(b.cat) ? 1 : 0); }
+function bookOK(b){
+  if (!catTrackOK(b.cat)) return false;
+  if (trackName() === "IPA" && majorName() !== "Psikologi"){
+    if (b.cat === "Pengantar Psikologi") return false;
+    if (b.id === "BK-02" || /Metode Penelitian Psikologi/i.test(b.title || "")) return false;
+  }
+  return true;
+}
+function bookSort(a, b){ return (bookRelevant(b) - bookRelevant(a)) || ((b.pop || 0) - (a.pop || 0)); }
 function rebuildMajorOptions(){
   const cur = majorName();
   const opt = x => `<option ${x===cur?"selected":""}>${x}</option>`;
@@ -360,8 +387,9 @@ function videoBoxHTML(q){
 /* ===== Flashcard rotator — pilihan e-book & literasi ===== */
 let flashI = 0, flashTimer = null, flashPause = false;
 function flashPicks(){
-  const bs = allBooks();
-  const want = ["Strategi UTBK","Pengantar Psikologi","Ekonomi","Sejarah","Matematika","Statistika"];
+  const bs = allBooks().filter(bookOK);
+  const want = Array.from(new Set([...majorCats(), ...SHARED_CATS,
+    ...(trackName() === "IPA" ? ["Fisika","Kimia","Biologi","IPAS"] : ["Ekonomi","Sosiologi","Geografi","Sejarah"])]));
   const out = [];
   want.forEach(cat => {
     const c = bs.filter(b => b.cat === cat);
@@ -538,16 +566,16 @@ function renderHome() {
     <div class="stat-card"><div class="s-ico">${ic(s.ico, 20)}</div>
     <div class="s-val">${s.val}</div><div class="s-lab">${s.lab}</div><div class="s-sub">${s.sub}</div></div>`).join("");
 
-  // Lanjutkan belajar
+  // Lanjutkan belajar — hanya buku relevan dengan jalur & jurusan tujuan
   const cont = [];
-  D.EBOOKS.forEach(b => {
-    const p = S.books[b.id];
-    const done = p && p.done ? p.done.length : 0;
-    if (done > 0 && done < b.chapters.length) {
-      cont.push({ icon:b.icon, title:b.title, sub:`Bab ${done + 1} dari ${b.chapters.length}`, pct:Math.round(done / b.chapters.length * 100), goto:() => openBook(b.id) });
-    } else if (!p) {
-      cont.push({ icon:b.icon, title:b.title, sub:"Belum dibaca", pct:0, goto:() => openBook(b.id) });
-    }
+  const bks = allBooks().filter(bookOK);
+  bks.filter(b => { const p = S.books[b.id]; const d = p && p.done ? p.done.length : 0; return d > 0 && d < (b.chapters || []).length; })
+     .sort(bookSort).forEach(b => {
+    const p = S.books[b.id]; const done = p.done.length;
+    cont.push({ icon:b.icon, title:b.title, sub:`Bab ${done + 1} dari ${b.chapters.length}`, pct:Math.round(done / b.chapters.length * 100), goto:() => openBook(b.id) });
+  });
+  bks.filter(b => !S.books[b.id]).sort(bookSort).slice(0, 5).forEach(b => {
+    cont.push({ icon:b.icon, title:b.title, sub:"Belum dibaca", pct:0, goto:() => openBook(b.id) });
   });
   const due = dueSrs();
   if (due.length) cont.unshift({ icon:"rotate", title:`Ulangi ${due.length} kartu SRS jatuh tempo`, sub:"Soal yang pernah salah", pct:50, goto:() => startSrsQuiz() });
@@ -560,14 +588,14 @@ function renderHome() {
     </div>`).join("") || `<div class="empty-note">Mulai dari Diagnostik untuk rekomendasi personal.</div>`;
   $$("#continueList .continue-row").forEach(r => r.addEventListener("click", () => cont[+r.dataset.ci].goto()));
 
-  // Populer minggu ini
-  const pop = D.EBOOKS.slice().sort((a, b) => b.pop - a.pop).slice(0, 5);
+  // Populer minggu ini — selaras jalur & jurusan tujuan
+  const pop = allBooks().filter(bookOK).sort(bookSort).slice(0, 5);
   $("#popularList").innerHTML = pop.map((b, i) => `
     <li class="rank-item" data-bid="${b.id}">
       <div class="rank-num">${i + 1}</div>
       <div class="rank-main"><div class="rank-title">${ic(thumbIco(b.icon), 14)} ${b.title}</div>
-      <div class="rank-meta">${b.chapters} bab · ${b.tries} pembaca</div></div>
-      <div class="rank-rate">★ ${b.rating}</div>
+      <div class="rank-meta">${(b.chapters || []).length} bab · ${b.tries || b.pop || 0} pembaca</div></div>
+      <div class="rank-rate">${b.rating != null ? "★ " + b.rating : "🔥 " + (b.pop || 0)}</div>
     </li>`).join("");
   $$("#popularList .rank-item").forEach(r => r.addEventListener("click", () => openBook(r.dataset.bid)));
 
@@ -1025,16 +1053,18 @@ function allBooks() {
 }
 function renderEbooks() {
   const books = allBooks();
-  const cats = ["Semua", ...new Set(books.filter(b => catTrackOK(b.cat)).map(b => b.cat))];
+  const cats = ["Semua", ...new Set(books.filter(bookOK).map(b => b.cat))];
+  if (!cats.includes(bookCat)) bookCat = "Semua";
   fillSelect($("#fBookCat"), cats, bookCat);
   const list = books.filter(b =>
-    catTrackOK(b.cat) &&
+    bookOK(b) &&
     (bookCat === "Semua" || b.cat === bookCat) &&
-    (!bookSearch || (b.title + " " + b.desc).toLowerCase().includes(bookSearch)));
+    (!bookSearch || (b.title + " " + b.desc).toLowerCase().includes(bookSearch)))
+    .sort(bookSort);
   const pages = Math.max(1, Math.ceil(list.length / BOOK_PAGE));
   bookPage = clamp(bookPage, 1, pages);
   const slice = list.slice((bookPage - 1) * BOOK_PAGE, bookPage * BOOK_PAGE);
-  $("#bookCount").textContent = `Menampilkan ${slice.length} judul halaman ini — ${list.length} dari ${books.length} total e-book`
+  $("#bookCount").textContent = `Menampilkan ${slice.length} judul halaman ini — ${list.length} dari ${books.length} total e-book · fokus ${majorName()}`
     + (pages > 1 ? ` · halaman ${bookPage}/${pages}` : "");
   $("#ebookGrid").innerHTML = slice.map(b => {
     const p = S.books[b.id];
@@ -1815,6 +1845,7 @@ function setMajor(m, announce){
   if (!m) return;
   try { localStorage.setItem("edlyn_major", m); } catch(e){}
   applyMajor(); renderHome(); renderPaths(); renderFlashRot();
+  try { renderEbooks(); } catch(e){}
   if (announce !== false) toast(`Jurusan tujuan: ${m} — roadmap, saran konselor & label menyesuaikan`);
 }
 (function wireTrack(){

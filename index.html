@@ -31,7 +31,8 @@
       <div class="nav-label">Belajar Cerdas</div>
       <a class="nav-item" data-view="analytics"><span class="nav-ico" data-icon="chart"></span> Analitik &amp; SRS</a>
       <a class="nav-item" data-view="chat"><span class="nav-ico" data-icon="message"></span> AI Companion</a>
-      <a class="nav-item" data-view="diary"><span class="nav-ico" data-icon="book"></span> Diary &amp; Laporan</a>
+      <a class="nav-item" data-view="diary"><span class="nav-ico" data-icon="book"></span> Diary Harian</a>
+      <a class="nav-item" data-view="report"><span class="nav-ico" data-icon="chart"></span> Laporan Orang Tua</a>
       <a class="nav-item" data-view="about"><span class="nav-ico" data-icon="info"></span> Tentang &amp; Lisensi</a>
     </nav>
 
@@ -246,6 +247,7 @@
             <div class="quiz-nav">
               <button class="btn btn-ghost" id="tryoutPrev">Sebelumnya</button>
               <div class="quiz-nav-right">
+                <button class="btn btn-ghost btn-sm" id="toEnlarge">🔍 Perbesar soal</button>
                 <span class="muted" id="tryoutNavInfo"></span>
                 <button class="btn btn-primary" id="tryoutNext">Berikutnya</button>
               </div>
@@ -462,18 +464,23 @@
         </div>
       </section>
 
-      <!-- ================= DIARY & LAPORAN ================= -->
+      <!-- ================= DIARY HARIAN ================= -->
       <section class="view" id="view-diary">
         <div class="section-head">
-          <div><h2>Diary &amp; Laporan Pendampingan</h2>
-          <p class="section-sub">Memori obrolan harian bersama Edlyn — tersimpan lokal di perangkat — plus laporan untuk orang tua (cetak/PDF &amp; ekspor teks).</p></div>
-          <div class="diary-tabs">
-            <button class="d-tab on" data-dtab="diary">📔 Diary</button>
-            <button class="d-tab" data-dtab="report">📋 Laporan Orang Tua</button>
-          </div>
+          <div><h2>Diary Harian</h2>
+          <p class="section-sub">Memori obrolan harian bersama Edlyn — otomatis tercatat, tersimpan lokal di perangkat, dengan pilihan template desain.</p></div>
         </div>
+        <div class="brain-box" id="brainBox"></div>
         <div id="diaryPane"></div>
-        <div id="reportPane" hidden>
+      </section>
+
+      <!-- ================= LAPORAN ORANG TUA ================= -->
+      <section class="view" id="view-report">
+        <div class="section-head">
+          <div><h2>Laporan Orang Tua</h2>
+          <p class="section-sub">Ringkasan pendampingan harian/mingguan/bulanan — cetak/PDF langsung atau ekspor teks untuk dibagikan kepada orang tua.</p></div>
+        </div>
+        <div id="reportPane">
           <div class="report-controls">
             <button class="d-period on" data-period="day">📅 Harian</button>
             <button class="d-period" data-period="week">🗓️ Mingguan</button>
@@ -485,6 +492,20 @@
           <div id="reportOut"></div>
         </div>
       </section>
+
+      <!-- ================= JENDELA SOAL LEBAR & REVIEW TRYOUT ================= -->
+      <div class="soal-modal" id="soalModal" hidden>
+        <div class="soal-dialog" role="dialog" aria-modal="true">
+          <button class="soal-close" id="soalClose" aria-label="Tutup">✕</button>
+          <div id="soalBody"></div>
+        </div>
+      </div>
+      <div class="soal-modal" id="toReview" hidden>
+        <div class="soal-dialog wide" role="dialog" aria-modal="true">
+          <button class="soal-close" id="toReviewClose" aria-label="Tutup">✕</button>
+          <div id="toReviewBody"></div>
+        </div>
+      </div>
 
       <!-- ================= TENTANG ================= -->
       <section class="view" id="view-about">
@@ -515,6 +536,16 @@
                 </optgroup>
               </select></div>
             <p class="muted" style="font-size:12.5px;margin-top:8px">Tersimpan lokal di perangkat Anda (offline). Default: <b>Psikologi</b> — perilaku aplikasi tidak berubah sampai Anda memilih jurusan lain.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3><span data-icon="target" data-icon-size="16"></span> 🎯 Tujuan &amp; Filosofi Program</h3></div>
+          <div class="prose">
+            <p><b>Keseimbangan otak kiri &amp; kanan.</b> Logika, analisis, dan uraian langkah (otak kiri) dilatih lewat soal 7 tahun, trik ujian, dan pembahasan runtut; kreativitas, imajinasi, dan rangkai visual (otak kanan) dilatih lewat diagram tiap bab, penjelasan analogi, serta <i>Tantangan Otak Kiri-Kanan</i> harian di Diary. Aplikasi dirancang agar keduanya tumbuh seimbang — bukan hanya pintar menghitung, tapi juga pintar membayangkan.</p>
+            <p><b>Mencetak generasi brilian &amp; analitis ber karakter.</b> Tujuan akhirnya bukan sekadar nilai: melainkan mental, moral, dan karakter yang baik — disampaikan dengan bahasa yang santun dan mengangkat, sehingga membentuk pola pikir setara pelajar di negara maju: berani bertanya, berbasis bukti, berpikir jangka panjang, dan menghormati perbedaan.</p>
+            <p><b>Pandangan maju berakar Nusantara.</b> Wawasan diarahkan ke masa depan — sains, teknologi, kesehatan, lingkungan, kewargaan global — tanpa meninggalkan budaya dan tradisi bangsa: gotong royong, budi pekerti, dan kearifan lokal menjadi jangkar saat peradaban berubah cepat.</p>
+            <p><b>Responsif terhadap persoalan remaja.</b> Pendamping emosi harian (deteksi kebosanan, kelelahan, suasana hati lewat kamera &amp; percakapan), afirmasi, joke sehat, dan laporan untuk orang tua hadir untuk mencegah dini persoalan seperti bullying dan kekerasan di kalangan remaja — aplikasi ini tidak sekadar mencerdaskan, tapi membentuk insan Nusantara yang siap menjawab tantangan perubahan peradaban.</p>
           </div>
         </div>
 
@@ -628,9 +659,9 @@
 <script src="data.js"></script>
 <script src="diagrams.js"></script>
 <script src="gen.js"></script>
-<script src="ai.js"></script>
-<script src="companion.js"></script>
-<script src="camera.js"></script>
-<script src="app.js"></script>
+<script src="ai.js?v=7"></script>
+<script src="companion.js?v=7"></script>
+<script src="camera.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -335,13 +335,116 @@ window.Companion = (function () {
       </div>` };
   }
 
+  /* ================= JARVIS — inisiatif agresif (offline, cepat tanggap) ================= */
+  const JC_KEY = "edlyn_jarvis_v1";
+  let wrongStreak = 0;
+  function jc() { return load(JC_KEY, {}); }
+  function jcGate(k, minMs) {
+    const c = jc(), now = Date.now();
+    if (c[k] && now - c[k] < minMs) return false;
+    c[k] = now; save(JC_KEY, c); return true;
+  }
+  const JARVIS_IDLE = [
+    "Hening banget… kamu sedang mikir dalam, atau mulai jenuh? 😌 Kalau jenuh: jeda 5 menit — minum, gerak badan, pandang jauh. Kalau buntu: tanya aku apa saja. Ada juga **Tantangan Otak Kiri-Kanan** di menu Diary — seru, cuma 2 menit.",
+    "Aku perhatikan layarnya diam… belum bosan, kan? 👀 Bosan itu sinyal otak butuh variasi. Mau joke segar, wawasan baru, atau lanjut topik tadi?",
+    "Sudah lama tidak ada aktivitas. Ingat:45 menit fokus +10 menit jeda mengalahkan 3 jam tanpa henti. Aku tunggu di sini — bilang saja 'lanjut'."
+  ];
+  const JARVIS_LONG = "Fokus kamu sudah jalan cukup lama 🧠 Ambil 90 detik: berdiri, minum air, pandang jauh. Otak kanan & kiri sama-sama butuh istirahat supaya tumbuh seimbang.";
+  const JARVIS_WRONG = [
+    "Dua kali belum tepat berturut-turut — jangan dipaksakan. Tarik napas, baca ulang kata kunci di soal, lalu coba lagi. Ini bukan tanda kamu tidak bisa; ini tanda kamu perlu cara lain.",
+    "Salah beruntun lagi? Justru di sinilah pembelajaran terjadi. Ganti sudut: bayangkan soal ini sebagai cerita/citra dulu, baru hitung. Aku bisa jelaskan pakai analogi kalau mau.",
+    "Tiga kali? Oke, kita hentikan tebakan. Buka pembahasan, pahami satu triknya benar-benar, baru lanjut. Kualitas > kecepatan. 💪"
+  ];
+  const JARVIS_CONF = "Kelihatan kamu buntu di topik ini. Daripada dipaksakan: ganti teknik — aku bisa jelaskan pakai analogi visual, langkah pendek, atau bahasa sederhana. Bilang 'belum paham' dan aku atur.";
+  const JARVIS_EMOTION = {
+    sad: "Aku lihat ekspresimu sedang murung… ada yang bikin berat hari ini? Cerita saja, tidak harus soal pelajaran. Aku di sini untuk mendengar. 🫶",
+    happy: "Wajahmu cerah — senang lihat kamu enjoy! Pertahankan energi positif itu; momentum belajar paling enak dimulai dari mood yang baik. 😄",
+    angry: "Kelihatan ada yang bikin geram. Jangan disimpan — marah yang sehat perlu luapan: tarik napas 4 detik, buang 4, ulangi 3×. Lalu kita lanjut pelan-pelan.",
+    surprised: "Kaget? Soal baru memang bisa bikin kaget — tapi itu tanda otakmu sedang membangun jalur baru. Lanjut pelan-pelan, aku dampingi.",
+    fear: "Ada rasa cemas? Normal menghadapi ujian. Kita pecah jadi langkah kecil: satu soal, satu waktu. Aku hitung bersamamu.",
+    neutral: "Ekspresimu netral — mode tenang. Cocok untuk membaca materi berat. Kalau mulai bosan, kabari aku ya."
+  };
+  function jarvisEvent(ev, data) {
+    try {
+      if (ev === "wrong") {
+        wrongStreak++;
+        if (wrongStreak < 2 || !jcGate("wrong", 90000)) return null;
+        const i = Math.min(wrongStreak - 2, JARVIS_WRONG.length - 1);
+        return { text: JARVIS_WRONG[i], name: "Agen Teman", icon: "sparkle" };
+      }
+      if (ev === "right") { wrongStreak = 0; return null; }
+      if (ev === "confusion") {
+        if (!jcGate("conf", 120000)) return null;
+        return { text: JARVIS_CONF, name: "Agen Konselor", icon: "target" };
+      }
+      if (ev === "idle") {
+        if (!jcGate("idle", 8 * 60000)) return null;
+        const i = Math.min(Math.floor((data || 8) / 10), JARVIS_IDLE.length - 1);
+        let t = JARVIS_IDLE[i];
+        const w = latestWawasan();
+        if (w) t += `\n\n🔍 Wawasan terbaru dari internet: **${w.t}** — ${w.s}`;
+        return { text: t, name: "Agen Teman", icon: "sparkle" };
+      }
+      if (ev === "longsession") {
+        if (!jcGate("long", 20 * 60000)) return null;
+        return { text: JARVIS_LONG, name: "Agen Pelatih", icon: "zap" };
+      }
+      if (ev === "emotion") {
+        const label = String(data || "neutral").toLowerCase();
+        const key = JARVIS_EMOTION[label] ? label : (label.indexOf("happ") >= 0 ? "happy" : label.indexOf("sad") >= 0 || label.indexOf("dis") >= 0 ? "sad" : label.indexOf("fear") >= 0 || label.indexOf("nerv") >= 0 ? "fear" : label.indexOf("anger") >= 0 || label.indexOf("frust") >= 0 ? "angry" : label.indexOf("surpris") >= 0 ? "surprised" : "neutral");
+        if (!jcGate("emo:" + key, 10 * 60000)) return null;
+        return { text: JARVIS_EMOTION[key], name: "Agen Konselor", icon: "heart" };
+      }
+      if (ev === "fatigue") {
+        if (!jcGate("fat", 45 * 60000)) return null;
+        return { text: `Indikator kelelahanmu tinggi (${data || 0}%). Matikan kamera, berdiri sebentar, minum air. Belajar bertahap dengan jeda jauh lebih efektif daripada memaksa sampai pegal.`, name: "Agen Perawat", icon: "heart" };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /* ============ KESEIMBANGAN OTAK KIRI (logika) & KANAN (kreativitas) ============ */
+  const BRAIN_L = [
+    "Tiga lampu & tiga sakelar di ruang terpisah — bagaimana tahu sakelar mana yang menyala 1 lampu tanpa membuka ruang? (petunjuk: nyalakan 2, tunggu, matikan 1, rasakan panasnya)",
+    "Jika 5 mesin butuh 5 menit membuat 5 produk — berapa menit 100 mesin membuat 100 produk? Jangan terburu menjawab 100; jelaskan polanya.",
+    "Urutan angka: 2, 6, 12, 20, 30, … ? Sebutkan aturannya, bukan hanya angka berikutnya.",
+    "Kamu punya 3 kunci dan 1 pintu. Uji mana kunci yang benar dengan jumlah percobaan paling sedikit — dan mengapa cara itu optimal?",
+    "Peluang satu butir benar adalah 25%. Benarkah tiga butir berturut-turut jadi 75%? Jelaskan perangkapnya."
+  ];
+  const BRAIN_R = [
+    "Gambarlah apa pun tentang harimu hari ini dalam 60 detik — huruf apa pun boleh. Otak kanan suka gerakan, bukan kata.",
+    "Buat 1 pantun 2 baris tentang pelajaran yang sedang kamu bantu — lucu boleh, jangan malu.",
+    "Sebutkan 3 cara tidak biasa menjelaskan fototosintesis ke adik kelas: metafora, lagu, atau komik mini.",
+    "Tulis 1 kalimat penyemangat untuk teman yang sedang down — bahasa menenangkan, bukan ceramah.",
+    "Apa yang bisa kamu lakukan dengan benda di dekatmu selain fungsinya? Sebutkan 3 — melatih divergent thinking."
+  ];
+  function brainBalance() {
+    const now = new Date();
+    const d = now.getDate() + now.getMonth() * 31;
+    return { left: BRAIN_L[d % BRAIN_L.length], right: BRAIN_R[d % BRAIN_R.length] };
+  }
+
+  /* ============ WAWASAN — diambil otonom Agen Pencari saat online ============ */
+  function latestWawasan() {
+    try {
+      const o = JSON.parse(localStorage.getItem("edlyn_comp_kb_v1") || "null");
+      if (!o || !o.items || !o.items.length) return null;
+      return o.items[new Date().getDate() % o.items.length];
+    } catch (e) { return null; }
+  }
+  function getWawasan() { return latestWawasan(); }
+
   /* ================= SAPAAN & INISIATIF ================= */
   const AFFIRM = [
     "Kamu tidak harus sempurna hari ini — cukup sedikit lebih tahu dari kemarin.",
     "Usahamu hari ini adalah hadiah untuk dirimu6 bulan lagi.",
     "Sedikit tapi konsisten mengalahkan banyak tapi sesekali. Kamu bisa.",
     "Otakmu sedang membangun jalan baru setiap kali kamu belajar. Teruskan.",
-    "Kegagalanmu bukan identitasmu — itu data. Ambil pelajarannya, tinggalkan bebannya."
+    "Kegagalanmu bukan identitasmu — itu data. Ambil pelajarannya, tinggalkan bebannya.",
+    "Berpikirlah seperti calon pemimpin dunia: berani bertanya, berbasis bukti, tapi tetap berakar pada budi pekerti Nusantara.",
+    "Kekuatan bukan untuk menindas — melindungi yang lemah adalah tanda peradaban maju. Mulai dari cara kamu memperlakukan teman sekelas.",
+    "Budaya kita bukan rem laju; justru jangkarmu saat dunia berubah cepat.",
+    "Moral dan mental dilatih di hal kecil: jujur saat tidak ada yang melihat, dan santun saat sedang berbeda pendapat."
   ];
   const QOTD = [
     "Satu hal apa yang hari ini kamu pelajari dan tidak kemarin?",
@@ -388,6 +491,14 @@ window.Companion = (function () {
     const aff = pick(AFFIRM, new Date().getDate());
     const q = pick(QOTD, new Date().getDate() + 1);
     txt = opener + recap + ask + `\n\n💬 ${aff}\n🌱 ${q}`;
+    if (fresh) {
+      try {
+        const bw = brainBalance();
+        txt += `\n\n🧠 Otak Kiri: ${bw.left}\n🎨 Otak Kanan: ${bw.right}`;
+        const w = latestWawasan();
+        if (w) txt += `\n\n🔍 Wawasan hari ini (**${w.t}**): ${w.s}`;
+      } catch (e) {}
+    }
     save(GKEY, { d: today, greeted: true });
     noteExchange(opener, false);
     return { text: txt, speak: opener + recap + ask, affirmation: aff, question: q, fresh: fresh };
@@ -505,6 +616,6 @@ window.Companion = (function () {
     jokeFor, getPersona, personaType,
     noteExchange, logJoke, addNote, diary, daysSorted, daySummary, rangeDays,
     buildDiaryHTML, buildReport, TEMPLATES, getTemplate, setTemplate,
-    dayKey
+    dayKey, jarvisEvent, brainBalance, getWawasan
   };
 })();

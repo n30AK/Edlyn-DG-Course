@@ -228,6 +228,7 @@ function noteResponse(ms, ok, topic) {
   if (topic) p.lastTopic = topic;
   p.style = styleName();
   save();
+  try { const j = window.Companion && window.Companion.jarvisEvent(ok ? "right" : "wrong", topic); if (j) jarvisPush(j); } catch (e) {}
 }
 function noteConfusion(topic) {
   const p = S.profile;
@@ -240,6 +241,7 @@ function noteConfusion(topic) {
     }
   }
   save(); updateStyleChip();
+  try { const j = window.Companion && window.Companion.jarvisEvent("confusion", topic); if (j) jarvisPush(j); } catch (e) {}
 }
 function updateStyleChip() {
   const el = $("#chatStyleChip");
@@ -365,7 +367,9 @@ const CAT_IMG = {
   "Pendidikan Kewarganegaraan":"cat-pendidikan-kewarganegaraan","Pengantar Psikologi":"cat-pengantar-psikologi",
   "Statistika":"cat-statistika","Strategi UTBK":"cat-strategi-utbk",
   ekonomi:"cat-ekonomi",sosiologi:"cat-sosiologi",geografi:"cat-geografi",sejarah:"cat-sejarah",
-  matematika:"cat-matematika","bahasa-indonesia":"cat-bahasa-indonesia","bahasa-inggris":"cat-bahasa-inggris"
+  matematika:"cat-matematika","bahasa-indonesia":"cat-bahasa-indonesia","bahasa-inggris":"cat-bahasa-inggris",
+  "Fisika":"cat-fisika","Kimia":"cat-kimia","Biologi":"cat-biologi","IPAS":"cat-ipas",
+  fisika:"cat-fisika",kimia:"cat-kimia",biologi:"cat-biologi",ipas:"cat-ipas"
 };
 function imgTag(cat, eager){
   const sl = CAT_IMG[cat];
@@ -450,6 +454,7 @@ function go(view) {
   window.scrollTo({ top: 0 });
   if (view === "analytics") renderAnalytics();
   if (view === "diary") { try { window.renderDiary(); } catch (e) {} }
+  if (view === "report") { try { window.renderReport(window._rp || "day"); } catch (e) {} }
   if (view === "target") { renderUnis(); }
   if (view === "chat") { renderChat(); setTimeout(() => $("#chatInput").focus(), 80); }
 }
@@ -709,7 +714,7 @@ function renderBank() {
     const first = allQ().find(q => q.id === c.dataset.qid);
     const same = filtered().filter(q => q.subject === first.subject);
     const set = [first, ...shuffle(same.filter(q => q.id !== first.id)).slice(0, 7)];
-    startQuiz(set, `${first.subject} — ${first.topic}`);
+    openSoalModal(first, { bankSet: set });
   }));
   const fd = $("#filterDot"); if (fd) fd.hidden = !(bankF.exam !== "Semua" || bankF.level !== "Semua" || bankF.year !== "Semua" || bankF.subject !== "Semua" || bankF.search);
   renderPager(pages);
@@ -925,6 +930,152 @@ function finishQuiz() {
 
 /* ================= TRYOUT ================= */
 let to = null, toInt = null;
+/* ===== JARVIS — dorongan inisiatif companion (offline, agresif) ===== */
+function jarvisPush(res) {
+  if (!res || !res.text) return false;
+  try {
+    CHAT.push({ role: "ai", text: res.text, speak: res.speak || res.text, meta: { icon: res.icon || "sparkle", name: res.name || "Agen Teman" } });
+    renderChat(); openDock();
+    if (Voice.auto) Voice.speak(String(res.speak || res.text).replace(/<[^>]+>/g, " "));
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ===== JENDELA SOAL LEBAR — Bank Soal & Tryout (ruang luas utk pembahasan+trik) ===== */
+let soalModalCtx = null;
+function openSoalModal(q, opts) {
+  opts = opts || {};
+  const body = $("#soalBody");
+  if (!body || !q) return;
+  soalModalCtx = { q, opts, sel: opts.selected != null ? opts.selected : null, checked: !!opts.checked };
+  const live = opts.mode === "tryout-live";
+  const optsHTML = q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="opt-key">${"ABCDE"[i]}</span><span>${o.replace(/^[A-E]\.\s*/, "")}</span></button>`).join("");
+  body.innerHTML = `
+    <div class="q-badges" style="margin-bottom:10px">${badgesFor(q)}</div>
+    <div class="soal-grid">
+      <div class="soal-left">
+        <div class="quiz-stem">${q.id} — ${q.q}</div>
+        <div class="quiz-opts" id="smOpts">${optsHTML}</div>
+        <div class="soal-actions">
+          ${live ? `<span class="muted" style="font-size:12.5px">🔍 Mode perbesar — pilihanmu tersinkron ke sesi tryout</span>`
+                 : `<button class="btn btn-primary" id="smCheck">✅ Periksa Jawaban</button>`}
+          ${opts.bankSet ? `<button class="btn btn-ghost" id="smDrill">📝 Latihan ${opts.bankSet.length} soal serupa</button>` : ""}
+          <button class="btn btn-ghost" id="smAsk">🩵 Tanya Edlyn</button>
+        </div>
+        <div id="smExplain"></div>
+      </div>
+      <aside class="soal-side">
+        <div class="side-title">📋 Rincian soal</div>
+        <div class="side-row"><span>Mapel</span><b>${esc(q.subject || "—")}</b></div>
+        <div class="side-row"><span>Topik</span><b>${esc(q.topic || "—")}</b></div>
+        <div class="side-row"><span>Ujian</span><b>${esc(q.exam || "—")} ${q.year || ""}</b></div>
+        <div class="side-row"><span>Kelas</span><b>${q.grade || "—"}</b></div>
+        <div class="side-row"><span>Level</span><b>${esc(q.level || "—")}</b></div>
+        <div class="side-row"><span>Perkiraan</span><b>${q.mins || "?"} menit</b></div>
+        ${videoBoxHTML(`Trik cepat soal ${q.topic} — ${q.subject} SMA`)}
+      </aside>
+    </div>`;
+  const markSel = (i) => {
+    soalModalCtx.sel = i;
+    $$("#smOpts .opt").forEach(x => x.classList.toggle("selected", +x.dataset.i === i));
+    if (live && opts.onSel) opts.onSel(i);
+  };
+  $$("#smOpts .opt").forEach(b => b.addEventListener("click", () => {
+    if (soalModalCtx.checked && !live) return;
+    markSel(+b.dataset.i);
+  }));
+  if (opts.checked && opts.selected != null) {
+    soalModalCtx.checked = true;
+    $$("#smOpts .opt").forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.ans) b.classList.add("correct");
+      else if (i === opts.selected) b.classList.add("wrong");
+    });
+    renderSmExplain(q, opts.selected, true);
+  } else if (opts.selected != null) {
+    markSel(opts.selected);
+  }
+  const ck = $("#smCheck");
+  if (ck) ck.addEventListener("click", () => {
+    if (soalModalCtx.sel == null) { toast("Pilih salah satu jawaban dulu."); return; }
+    if (soalModalCtx.checked) return;
+    soalModalCtx.checked = true;
+    $$("#smOpts .opt").forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.ans) b.classList.add("correct");
+      else if (i === soalModalCtx.sel) b.classList.add("wrong");
+    });
+    renderSmExplain(q, soalModalCtx.sel, false);
+  });
+  const dr = $("#smDrill");
+  if (dr) dr.addEventListener("click", () => { closeSoalModal(); startQuiz(opts.bankSet, `${q.subject} — ${q.topic}`); });
+  const ak = $("#smAsk");
+  if (ak) ak.addEventListener("click", () => { closeSoalModal(); openDock(); sendChat(`Pembahasan ${q.id}`, { question: q }); });
+  $("#soalModal").hidden = false;
+  document.body.classList.add("modal-open");
+}
+function renderSmExplain(q, sel, pre) {
+  const ok = sel === q.ans;
+  const expText = `Kunci: ${"ABCDE"[q.ans]}. ${q.opts[q.ans].replace(/^[A-E]\.\s*/, "")}. ${q.exp || q.sol}` + (q.trik ? ` Trik ujian: ${q.trik}` : "");
+  const ex = $("#smExplain");
+  if (!ex) return;
+  ex.innerHTML = `<div class="sm-verdict ${ok ? "ok" : "no"}">${ok ? "✅ Benar!" : "❌ Belum tepat"}</div>
+    <div class="ans">Kunci: ${"ABCDE"[q.ans]}. ${q.opts[q.ans].replace(/^[A-E]\.\s*/, "")}</div>
+    <div>${q.exp || q.sol}</div>
+    ${q.trik ? `<div class="trik-box">⚡ <b>Trik ujian:</b> ${q.trik}</div>` : ""}
+    <div class="m-actions">
+      <button class="m-act" id="smSpeak">${ic("volume", 12)} Bacakan pembahasan</button>
+      <button class="m-act hot" id="smRephrase">${ic("rotate", 12)} Belum paham — cara lain</button>
+    </div>`;
+  $("#smSpeak").addEventListener("click", e => { e.currentTarget.classList.add("speaking"); Voice.speak(expText, () => e.currentTarget.classList.remove("speaking")); });
+  $("#smRephrase").addEventListener("click", () => { noteConfusion(q.topic); closeSoalModal(); openDock(); sendChat("belum paham", { rephrase: true, prev: expText, topic: q.topic, question: q }); });
+  if (Voice.auto) Voice.speak(expText);
+  if (!pre) recordAnswer(q, ok);
+}
+function closeSoalModal() {
+  const m = $("#soalModal"); if (m) m.hidden = true;
+  document.body.classList.remove("modal-open");
+  soalModalCtx = null;
+}
+$("#soalClose").addEventListener("click", closeSoalModal);
+$("#soalModal").addEventListener("click", e => { if (e.target.id === "soalModal") closeSoalModal(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  closeSoalModal();
+  const r = $("#toReview"); if (r && !r.hidden) { r.hidden = true; document.body.classList.remove("modal-open"); }
+});
+
+/* ===== PERIKSA JAWABAN TRYOUT — jendela review lebar (kunci+pembahasan+trik) ===== */
+function openTryoutReview() {
+  if (!to) return;
+  const rows = to.list.map((q, i) => {
+    const sel = to.ans[i], ok = sel === q.ans;
+    return `<div class="rev-item ${ok ? "ok" : "no"}">
+      <div class="rev-head">
+        <span class="rev-no">Soal ${i + 1}</span>
+        <span class="rev-badge">${ok ? "✅ Benar" : sel == null ? "⬜ Tidak dijawab" : "❌ Salah"}</span>
+        <button class="btn btn-ghost btn-sm" data-rev="${i}">🔍 Buka rincian</button>
+      </div>
+      <div class="rev-q">${esc(q.q)}</div>
+      <div class="rev-pick">Jawabanmu: <b>${sel == null ? "—" : "ABCDE"[sel] + ". " + esc(String(q.opts[sel] || "").replace(/^[A-E]\.\s*/, ""))}</b></div>
+      <div class="ans">Kunci: ${"ABCDE"[q.ans]}. ${esc(String(q.opts[q.ans] || "").replace(/^[A-E]\.\s*/, ""))}</div>
+      <div class="rev-exp">${q.exp || q.sol}</div>
+      ${q.trik ? `<div class="trik-box">⚡ <b>Trik ujian:</b> ${q.trik}</div>` : ""}
+    </div>`;
+  }).join("");
+  $("#toReviewBody").innerHTML = `<h3 class="rev-title">📖 Periksa Jawaban — ${esc(to.pkg.title)}</h3>
+    <p class="muted" style="font-size:13px;margin-bottom:12px">${to.list.length} soal · pembahasan langkah demi langkah &amp; trik ujian di setiap butir. Klik <b>Buka rincian</b> untuk jendela lebar soal tersebut.</p>
+    ${rows}`;
+  $$("#toReviewBody [data-rev]").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.rev;
+    openSoalModal(to.list[i], { checked: true, selected: to.ans[i] });
+  }));
+  $("#toReview").hidden = false;
+  document.body.classList.add("modal-open");
+}
+$("#toReviewClose").addEventListener("click", () => { $("#toReview").hidden = true; document.body.classList.remove("modal-open"); });
+$("#toReview").addEventListener("click", e => { if (e.target.id === "toReview") { $("#toReview").hidden = true; document.body.classList.remove("modal-open"); } });
+
 function renderTryouts() {
   $("#tryoutGrid").innerHTML = D.TRYOUTS.filter(t => !t.track || t.track === trackName()).map(t => `
     <div class="tryout-card" data-tid="${t.id}">
@@ -990,6 +1141,11 @@ function renderToQ() {
   $("#tryoutPrev").disabled = to.idx === 0;
   $("#tryoutNext").textContent = to.idx === to.list.length - 1 ? "Selesai & Kirim ▶" : "Berikutnya ▶";
 }
+$("#toEnlarge").addEventListener("click", () => {
+  if (!to) return;
+  const q = to.list[to.idx];
+  openSoalModal(q, { mode: "tryout-live", selected: to.ans[to.idx], onSel: i => { to.ans[to.idx] = i; renderToQ(); } });
+});
 $("#tryoutPrev").addEventListener("click", () => { if (to && to.idx > 0) { to.idx--; renderToQ(); } });
 $("#tryoutNext").addEventListener("click", () => {
   if (!to) return;
@@ -1035,10 +1191,12 @@ function submitTryout() {
     </div>
     ${weak.length ? `<div class="uni-tip" style="margin-top:14px;text-align:left">🩹 Topik perlu diperbaiki: <b>${weak.join(", ")}</b> — klik "Latihan Soal Lemah" setelah ini.</div>` : ""}
     <div class="result-actions">
-      <button class="btn btn-primary" id="toWeak">${ic("shield", 15)} Latihan Soal Lemah</button>
+      <button class="btn btn-primary" id="toCheck">📖 Periksa Jawaban &amp; Pembahasan</button>
+      <button class="btn btn-ghost" id="toWeak">${ic("shield", 15)} Latihan Soal Lemah</button>
       <button class="btn btn-ghost" id="toAna">${ic("chart", 15)} Buka Analitik</button>
       <button class="btn btn-ghost" id="toClose">Selesai</button>
     </div>`;
+  $("#toCheck").addEventListener("click", () => openTryoutReview());
   $("#toWeak").addEventListener("click", () => { $("#tryoutResult").hidden = true; go("bank"); startWeak(); });
   $("#toAna").addEventListener("click", () => { $("#tryoutResult").hidden = true; go("analytics"); });
   $("#toClose").addEventListener("click", () => { $("#tryoutResult").hidden = true; to = null; });
@@ -1824,8 +1982,27 @@ function init() {
     } else if (g) {
       CHAT.push({ role: "ai", text: g.text, speak: g.speak, meta: { icon: "sparkle", name: "Agen Teman" } });
       renderChat();
-      if (g.fresh) { openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); }
+      if (g.fresh) { openDock(); if (Voice.auto && g.speak) Voice.speak(g.speak); toast("🌸 Edlyn Companion aktif — sapaan, Diary & Laporan ada di menu kiri"); }
     }
+  } catch (e) {}
+  try {
+    let jarvisIdleAt = Date.now();
+    const jarvisAct = () => { jarvisIdleAt = Date.now(); };
+    ["click", "keydown", "pointerdown", "scroll"].forEach(ev => window.addEventListener(ev, jarvisAct, { passive: true, capture: true }));
+    setInterval(() => {
+      try {
+        const idleMin = (Date.now() - jarvisIdleAt) / 60000;
+        if (idleMin >= 8) { jarvisIdleAt = Date.now(); jarvisPush(window.Companion.jarvisEvent("idle", idleMin)); }
+      } catch (e) {}
+    }, 60000);
+    const jarvisSessT0 = Date.now();
+    setInterval(() => {
+      try {
+        if ((Date.now() - jarvisSessT0) / 60000 >= 25) jarvisPush(window.Companion.jarvisEvent("longsession", 0));
+      } catch (e) {}
+    }, 5 * 60000);
+    window.addEventListener("online", () => { try { window.EdlynAI.flushWawasan(); } catch (e) {} });
+    setTimeout(() => { try { window.EdlynAI.flushWawasan(); } catch (e) {} }, 5000);
   } catch (e) {}
   setTimeout(flushPendingKnowledge, 1200);
   S.profile.sessions = (S.profile.sessions || 0) + 1; save();
@@ -1931,6 +2108,13 @@ window.EdlynApp.voiceState = () => Voice.mood;
 })();
 (function wireDiary(){
   window.renderDiary = function(){
+    const bb = document.getElementById("brainBox");
+    if (bb && window.Companion.brainBalance) {
+      try {
+        const b = window.Companion.brainBalance();
+        bb.innerHTML = `<h4>🧠 Keseimbangan Otak Kiri &amp; Kanan hari ini</h4><div class="brain-cols"><div class="brain-card"><b>🧮 Otak Kiri — Logika &amp; Analisis</b>${b.left}</div><div class="brain-card"><b>🎨 Otak Kanan — Kreativitas &amp; Imajinasi</b>${b.right}</div></div>`;
+      } catch (e) {}
+    }
     const p = document.getElementById("diaryPane"); if (!p) return;
     p.innerHTML = window.Companion.buildDiaryHTML();
     p.querySelectorAll(".tpl-chip").forEach(b => b.addEventListener("click", () => { window.Companion.setTemplate(b.dataset.tpl); window.renderDiary(); }));
@@ -1988,7 +2172,10 @@ window.EdlynApp.voiceState = () => Voice.mood;
     } catch (e) {}
   };
   window.onCameraEmotion = function (label) {
-    try { window.Companion.noteExchange("emosi-wajah:" + label, true); } catch (e) {}
+    try {
+      window.Companion.noteExchange("emosi-wajah:" + label, true);
+      jarvisPush(window.Companion.jarvisEvent("emotion", label));
+    } catch (e) {}
   };
 })();
 (function wireEvening(){

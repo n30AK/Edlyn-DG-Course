@@ -684,9 +684,51 @@ window.EdlynAI = (function () {
     };
   }
 
+  /* ===== Agen Pencari — wawasan harian untuk Companion (otomatis saat online) ===== */
+  const WAW_KEY = "edlyn_comp_kb_v1";
+  const WAW_TOPICS = ["pendidikan", "sains", "teknologi", "kesehatan", "lingkungan", "sejarah", "psikologi", "matematika", "ekonomi", "budaya", "astronomi", "kedokteran"];
+  function wawasanStale() {
+    try {
+      const o = JSON.parse(localStorage.getItem(WAW_KEY) || "null");
+      if (!o || !o.ts) return true;
+      return Date.now() - o.ts > 24 * 3600 * 1000;
+    } catch (e) { return true; }
+  }
+  async function fetchWawasan() {
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+      const picks = [], used = {};
+      for (let i = 0; i < 6 && picks.length < 3; i++) {
+        const t = WAW_TOPICS[Math.floor(Math.random() * WAW_TOPICS.length)];
+        if (used[t]) continue; used[t] = 1;
+        try {
+          const s = await fetch("https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(t) + "&srlimit=3&format=json&origin=*", { headers: { Accept: "application/json" } });
+          const sj = await s.json();
+          const hits = (sj.query && sj.query.search) || [];
+          const hit = hits[Math.floor(Math.random() * hits.length)];
+          if (!hit) continue;
+          const r = await fetch("https://id.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), { headers: { Accept: "application/json" } });
+          const j = await r.json();
+          const extract = String(j.extract || "").replace(/\s+/g, " ").slice(0, 340);
+          if (extract.length > 80) picks.push({ t: hit.title, s: extract, url: (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || null, topic: t, ts: Date.now() });
+        } catch (e) {}
+      }
+      if (picks.length) {
+        const o = { ts: Date.now(), items: picks };
+        try { localStorage.setItem(WAW_KEY, JSON.stringify(o)); } catch (e) {}
+        return o;
+      }
+    } catch (e) {}
+    return null;
+  }
+  async function flushWawasan() {
+    if (!wawasanStale()) return null;
+    return fetchWawasan();
+  }
   return {
     ask, search, route, findQuestion, retrieve, AGENTS,
     regen, wikiLookup, rememberExchange, queuePending, processPending, relatedTo, hydrateRegen, aiCfg, normalizeSpeech,
+    fetchWawasan, flushWawasan,
     TECHNIQUES, TECH, pickTechnique, nextTechniqueAfter, isConfusion,
     mergeKB, grow, speakable, applyExtras,
     upgrade: (profile) => (window.EdlynGen ? window.EdlynGen.upgradePlan(profile) : []),
@@ -696,3 +738,5 @@ window.EdlynAI = (function () {
 })();
 window.EdlynAI.applyExtras();
 window.EdlynAI.hydrateRegen();
+/* Agen Pencari — perbarui wawasan Companion secepatnya saat koneksi kembali */
+window.addEventListener("online", () => { try { window.EdlynAI.flushWawasan(); } catch (e) {} });

@@ -964,3 +964,43 @@ input,select{font-family:inherit}
 .name-card h3{margin:4px 0 8px}
 .name-card input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 16px;font-size:16px;font-family:inherit;text-align:center;margin:12px 0 16px;box-sizing:border-box}
 .nc-actions{display:flex;justify-content:center}
+
+/* ===== v9 — Jendela soal lebar, review tryout, Diary/Laporan terpisah, kotak otak ===== */
+.soal-modal{position:fixed;inset:0;z-index:75;background:rgba(16,24,40,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto}
+.soal-modal[hidden]{display:none}
+.soal-dialog{background:var(--card,#fff);border-radius:16px;max-width:780px;width:100%;padding:22px 26px 28px;position:relative;box-shadow:0 24px 60px rgba(16,24,40,.30)}
+.soal-dialog.wide{max-width:1000px}
+.soal-close{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--muted,#667085);padding:6px 10px;border-radius:8px;z-index:2}
+.soal-close:hover{background:rgba(16,24,40,.07)}
+.soal-grid{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:920px){.soal-grid{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}}
+.soal-side{background:rgba(91,124,250,.06);border:1px solid rgba(91,124,250,.16);border-radius:12px;padding:14px 16px;font-size:13px;align-self:start}
+.side-title{font-weight:700;margin-bottom:8px}
+.side-row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(16,24,40,.12)}
+.side-row:last-of-type{border-bottom:0}
+.side-row b{text-align:right}
+.soal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.sm-verdict{font-weight:800;font-size:15.5px;margin:14px 0 6px}
+.sm-verdict.ok{color:#16a34a}
+.sm-verdict.no{color:#dc2626}
+#smExplain{margin-top:4px;font-size:14px;line-height:1.65}
+#smExplain .ans{background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25);border-radius:8px;padding:8px 10px;font-weight:600;margin:6px 0}
+.rev-title{margin:2px 0 6px}
+.rev-item{border:1px solid rgba(16,24,40,.10);border-left:4px solid #dc2626;border-radius:10px;padding:12px 15px;margin-bottom:12px;background:rgba(16,24,40,.02)}
+.rev-item.ok{border-left-color:#16a34a}
+.rev-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rev-no{font-weight:800;font-size:13.5px}
+.rev-badge{font-size:12.5px;font-weight:700}
+.rev-q{font-weight:600;margin:7px 0 4px;font-size:14.5px}
+.rev-pick,.rev-exp{font-size:13.5px;color:#475467;margin-top:4px;line-height:1.6}
+.rev-item .ans{background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.25);border-radius:8px;padding:8px 10px;font-weight:600;margin-top:6px;font-size:13.5px}
+.rev-item.no .ans{background:rgba(220,38,38,.06);border-color:rgba(220,38,38,.25)}
+#soalModal{z-index:77}
+body.modal-open{overflow:hidden}
+.brain-box{background:linear-gradient(120deg,rgba(91,124,250,.09),rgba(245,165,75,.12));border:1px solid rgba(91,124,250,.18);border-radius:14px;padding:14px 18px;margin-bottom:16px;font-size:14px;line-height:1.6}
+.brain-box h4{margin:0 0 8px;font-size:14.5px}
+.brain-cols{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){.brain-cols{grid-template-columns:1fr 1fr}}
+.brain-card{background:var(--card,#fff);border-radius:10px;padding:10px 13px;border:1px solid rgba(16,24,40,.08);font-size:13.5px}
+.brain-card b{display:block;margin-bottom:4px;font-size:12.5px;color:var(--primary,#5b7cfa)}
+@media(max-width:640px){.soal-dialog{padding:18px 16px 22px}.soal-dialog.wide{max-width:100%}}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi 3D — Edlyn DG Course</title>
+<style>
+:root{--navy:#0d1630;--primary:#2a9bd8;--primary2:#4fb3e0;--line:#e4edf6;--muted:#64748f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#f2f8fe;color:#1e2a3f;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2a9bd8,#4fb3e0);color:#fff;display:grid;place-items:center;font-weight:900}
+.top b{font-size:15px}.top small{display:block;font-size:11px;color:var(--muted)}
+.top a{margin-left:auto;font-size:13px;color:var(--primary);font-weight:700;text-decoration:none}
+.wrap{width:min(1000px,94%);margin:18px auto 40px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+h1{font-size:21px;margin-bottom:4px}
+.sub{font-size:13px;color:var(--muted);margin-bottom:8px}
+.tujuan li{margin:6px 0 6px 18px;font-size:13.5px;line-height:1.55}
+.simbox{position:relative;background:#0d1630;border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:380px}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.ctrl{flex:1;min-width:190px}
+.ctrl label{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.ctrl input[type=range]{width:100%;accent-color:var(--primary);margin-top:6px}
+.reads{display:flex;gap:10px;flex-wrap:wrap}
+.read{flex:1;min-width:120px;background:#eef7fe;border:1px solid #d7ecfb;border-radius:12px;padding:10px 12px}
+.read span{display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase}
+.read b{font-size:18px;color:#0d1630}
+.isi{font-size:14px;line-height:1.7;color:#2b3557}
+.badge{display:inline-block;background:#e3f4fd;color:#1c7fc4;font-size:11.5px;font-weight:800;border-radius:99px;padding:4px 11px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark">E</span>
+  <span><b>Edlyn DG Course</b><small>Simulasi 3D Interaktif</small></span>
+  <a href="index.html">← Kembali ke Aplikasi</a>
+</header>
+<div class="wrap">
+  <div class="card">
+    <span class="badge" id="sMapel">—</span>
+    <h1 id="sJudul">Memuat simulasi…</h1>
+    <div class="sub" id="sId">—</div>
+    <div class="simbox"><canvas id="sCanvas" width="960" height="380"></canvas></div>
+    <div class="ctrls" id="sCtrls"></div>
+    <div class="reads" id="sReads" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:6px">🎯 Tujuan Pembelajaran</h3>
+    <ul class="tujuan" id="sTujuan"><li>—</li></ul>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:6px">📖 Isi Materi</h3>
+    <p class="isi" id="sIsi">—</p>
+  </div>
+</div>
+<script src="sim3d.js"></script>
+<script>
+(function(){
+  const id = new URLSearchParams(location.search).get("sim") || "";
+  let sim = null;
+  try { sim = (JSON.parse(localStorage.getItem("edlyn_admin_sim3d")||"[]")).find(s=>s.id===id) || null; } catch(e){}
+  const eng = (sim && sim.engine) || "parabola";
+  const E = window.EdlynSim3D.engines[eng] || window.EdlynSim3D.engines.parabola;
+  document.getElementById("sJudul").textContent = (sim && sim.judul) || E.nama;
+  document.getElementById("sMapel").textContent = (sim && sim.bab) || E.mapel;
+  document.getElementById("sId").textContent = "ID " + (id || "—") + " · " + (E.mapel);
+  const tuj = (sim && sim.tujuan ? sim.tujuan.split("\n").filter(Boolean) : null) || E.tujuan;
+  document.getElementById("sTujuan").innerHTML = tuj.map(t=>`<li>${t.replace(/</g,"&lt;")}</li>`).join("");
+  document.getElementById("sIsi").textContent = (sim && sim.isi) || E.isi;
+  /* kontrol parameter */
+  const P = (sim && sim.params) || {};
+  const ctrls = document.getElementById("sCtrls");
+  ctrls.innerHTML = E.params.map(p=>{
+    const v = P[p.key] != null ? P[p.key] : p.val;
+    const opt = p.opts ? `<select data-k="${p.key}" style="width:100%;padding:7px;border-radius:8px;border:1px solid #e4edf6">${p.opts.map((o,i)=>`<option value="${i}" ${i==v?"selected":""}>${o}</option>}`).join("")}</select>`
+      : `<input type="range" data-k="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}"><label><span></span><b id="v_${p.key}">${v}${p.unit||""}</b></label>`;
+    return `<div class="ctrl"><label>${p.label}</label>${opt}</div>`;
+  }).join("");
+  const reads = document.getElementById("sReads");
+  const run = window.EdlynSim3D.mount(document.getElementById("sCanvas"), eng, {
+    params: P,
+    onReadout(list){ reads.innerHTML = list.map(([n,v])=>`<div class="read"><span>${n}</span><b>${v}</b></div>`).join(""); }
+  });
+  ctrls.addEventListener("input", e=>{
+    const k = e.target.dataset.k; if(!k || !run) return;
+    const v = +e.target.value; run.setParam(k, v);
+    const lbl = document.getElementById("v_"+k); if(lbl) lbl.textContent = v + (E.params.find(p=>p.key===k).unit||"");
+  });
+  ctrls.addEventListener("change", e=>{
+    const k = e.target.dataset.k; if(!k || !run) return;
+    if (e.target.tagName==="SELECT") run.setParam(k, +e.target.value);
+  });
+})();
+</script>
+</body>
+</html>

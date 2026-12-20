@@ -338,6 +338,7 @@ const MAJOR_CATS = {
 function majorCats(){ return MAJOR_CATS[majorName()] || []; }
 function bookRelevant(b){ const c = majorCats(); return c.includes(b.cat) ? 2 : (SHARED_CATS.includes(b.cat) ? 1 : 0); }
 function bookOK(b){
+  if (b.customPdf) return true;            /* e-book hasil persetujuan admin selalu tampil */
   if (!catTrackOK(b.cat)) return false;
   if (trackName() === "IPA" && majorName() !== "Psikologi"){
     if (b.cat === "Pengantar Psikologi") return false;
@@ -1342,8 +1343,50 @@ const BOOK_PAGE = 12; let bookPage = 1, bookSearch = "";
 let _books = null;
 function allBooks() {
   if (!_books) _books = D.EBOOKS.concat(window.EdlynGen ? window.EdlynGen.genBooks() : []);
-  return _books;
+  return _books.concat(customBooks());
 }
+/* E-Book dari persetujuan admin (upload PDF → multi-agen → disetujui) — origin sama, LS bersama */
+function customBooks() {
+  try {
+    const list = JSON.parse(localStorage.getItem("edlyn_ebook_custom") || "[]");
+    return list.filter(b => b && b.status === "terbit").map(b => ({
+      id: b.id, title: b.judul || b.id, desc: String(b.ringkasan || "").slice(0, 150),
+      cat: b.kategori || "Lainnya", icon: "book", theme: "t2", pop: 85,
+      penulis: b.penulis || "Multi-Agen AI", customPdf: true, tujuan: b.tujuan || [],
+      chapters: (b.bab && b.bab.length ? b.bab : ["Isi E-Book"]).map(x => ({ title: x, body: b.ringkasan || "" }))
+    }));
+  } catch (e) { return []; }
+}
+function idbEbk(key) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("edlyn_ebk", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("pdf");
+    r.onsuccess = () => { try { const tx = r.result.transaction("pdf", "readonly"); const rq = tx.objectStore("pdf").get(key); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); } catch (e) { rej(e); } };
+    r.onerror = () => rej(r.error);
+  });
+}
+let _pbUrl = null;
+function openPdfBook(b) {
+  go("ebook");
+  const m = document.getElementById("pdfBookModal"); if (!m) return;
+  m.hidden = false;
+  document.getElementById("pbTitle").textContent = "📕 " + b.title;
+  document.getElementById("pbMeta").textContent = `${b.cat} · ${b.penulis} · e-book PDF disetujui admin`;
+  document.getElementById("pbTujuan").innerHTML = (b.tujuan || []).map(x => `<li>${String(x).replace(/</g, "&lt;")}</li>`).join("");
+  const fr = document.getElementById("pbFrame"), err = document.getElementById("pbErr");
+  err.hidden = true; fr.removeAttribute("src");
+  if (_pbUrl) { URL.revokeObjectURL(_pbUrl); _pbUrl = null; }
+  idbEbk(b.id).then(blob => {
+    if (!blob) { err.hidden = false; return; }
+    _pbUrl = URL.createObjectURL(blob);
+    fr.src = _pbUrl;
+  }).catch(() => { err.hidden = false; });
+}
+document.getElementById("pbClose") && document.getElementById("pbClose").addEventListener("click", () => {
+  const m = document.getElementById("pdfBookModal"); if (m) m.hidden = true;
+  const fr = document.getElementById("pbFrame"); if (fr) fr.removeAttribute("src");
+  if (_pbUrl) { URL.revokeObjectURL(_pbUrl); _pbUrl = null; }
+});
 function renderEbooks() {
   const books = allBooks();
   const cats = ["Semua", ...new Set(books.filter(bookOK).map(b => b.cat))];
@@ -1365,6 +1408,7 @@ function renderEbooks() {
     const total = b.chapters.length;
     const prog = total ? Math.round(done / total * 100) : 0;
     const badges = [];
+    if (b.customPdf) badges.push(`<span class="q-badge b-new">📄 PDF</span>`);
     if (b.pop >= 90) badges.push(`<span class="q-badge b-pop">Populer</span>`);
     if (done === total && total > 0) badges.push(`<span class="q-badge b-new">Selesai ✓</span>`);
     else if (done > 0) badges.push(`<span class="q-badge">${prog}%</span>`);
@@ -1401,6 +1445,7 @@ $("#fBookCat").addEventListener("change", e => { bookCat = e.target.value; bookP
 $("#bookSearch").addEventListener("input", e => { bookSearch = e.target.value.trim().toLowerCase(); bookPage = 1; renderEbooks(); });
 function openBook(id) {
   curBook = allBooks().find(b => b.id === id); if (!curBook) return;
+  if (curBook.customPdf) return openPdfBook(curBook);
   go("ebook");
   $("#readerWrap").hidden = false;
   $("#ebookGrid").hidden = true;

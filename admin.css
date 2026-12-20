@@ -248,3 +248,16 @@ tr.lic-flash > td{animation:licFlash1.6s ease}
 
 /* bar grafik: span butuh display:block agar width/height terpakai */
 .bar-row .bf{display:block}
+
+/* ── Preview Simulasi3D (canvas mandiri, offline) ── */
+.simbox{position:relative;background:#0d1630;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.simbox canvas{display:block;width:100%;height:330px}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px;padding:12px 4px 4px}
+.ctrl{flex:1;min-width:170px}
+.ctrl label{display:block;font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.ctrl input[type=range]{width:100%;accent-color:var(--acc)}
+.ctrl select{width:100%;padding:7px;border-radius:8px;border:1px solid var(--line);background:#0f1a33;color:#e7edf9}
+.reads{display:flex;gap:10px;flex-wrap:wrap}
+.read{flex:1;min-width:120px;background:#0f1a33;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.read span{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase}
+.read b{font-size:17px;color:#fff}

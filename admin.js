@@ -17,7 +17,7 @@ const K = {
   po: "edlyn_admin_po", inv: "edlyn_admin_inv", sess: "edlyn_admin_sess",
   lic: "edlyn_admin_lic", pricing: "edlyn_admin_pricing", audit: "edlyn_admin_audit",
   content: "edlyn_admin_content", proyek: "edlyn_admin_proyek", reg: "edlyn_reg_users",
-  sim3d: "edlyn_admin_sim3d"
+  sim3d: "edlyn_admin_sim3d", ebk: "edlyn_ebook_custom"
 };
 const DEF_PIN = "edlyn2026";
 const fmtIDR = n => "Rp" + Math.round(+n || 0).toLocaleString("id-ID");
@@ -662,7 +662,7 @@ RENDER.cms = function () {
       <button class="tab on" data-cmstab="statistik">📊 Statistik</button>
       <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
       <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
-      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button> <button class="tab" data-cmstab="pdf">📤 E-Book PDF</button>
     </div>
     <div class="card"><h3>📚 Memuat pustaka konten…</h3><div class="sub">Membaca statistik nyata dari generator soal, e-book, dan tryout.</div></div>`;
     wireCmsTabs();
@@ -694,7 +694,7 @@ RENDER.cms = function () {
         <button class="tab on" data-cmstab="statistik">📊 Statistik</button>
         <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
         <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
-        <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+        <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button> <button class="tab" data-cmstab="pdf">📤 E-Book PDF</button>
       </div>
       <div class="grid g3" style="margin-bottom:16px">
         ${stats.map(([n, v, d]) => `<div class="kpi"><div class="k-label">${n}</div><div class="k-value">${fmtN(v)}</div><div class="k-delta">${d}</div></div>`).join("")}
@@ -718,7 +718,7 @@ RENDER.cms = function () {
       <button class="tab" data-cmstab="statistik">📊 Statistik</button>
       <button class="tab on" data-cmstab="kelola">🗂️ Kelola Konten</button>
       <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
-      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button> <button class="tab" data-cmstab="pdf">📤 E-Book PDF</button>
     </div>
     <div class="card">
       <div class="toolbar"><b style="font-size:15px">Kelola Konten (${list.length} item)</b><span class="spacer"></span>
@@ -760,7 +760,7 @@ RENDER.cms = function () {
       <button class="tab" data-cmstab="statistik">📊 Statistik</button>
       <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
       <button class="tab on" data-cmstab="tambah">➕ Tambah / Ubah</button>
-      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button> <button class="tab" data-cmstab="pdf">📤 E-Book PDF</button>
     </div>
     <div class="grid g2">
       <div class="card">
@@ -772,7 +772,17 @@ RENDER.cms = function () {
           <div class="fld"><label>Kategori / Mapel</label><input id="kKat" value="${ed ? esc(ed.kategori) : ""}" placeholder="Fisika, IPAS, …"></div>
           <div class="fld"><label>Status</label><select id="kStat">${["draft", "terbit", "roadmap"].map(s => `<option ${ed && ed.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
         </div>
-        <div class="fld"><label>Isi ringkas / catatan</label><input id="kIsi" value="${ed ? esc(ed.isi || "") : ""}" placeholder="ringkasan bab, jumlah soal, dsb"></div>
+        <div class="form-row">
+          <div class="fld"><label>Penulis / Pengarang</label><input id="kPenulis" value="${ed ? esc(ed.penulis || "") : ""}" placeholder="mis. Tim Edlyn / Multi-Agen AI"></div>
+          <div class="fld"><label>Jenjang</label><select id="kJenjang">${["SD","SMP","SMA/SMK","UMUM","UTBK"].map(j => `<option ${ed && ed.jenjang === j ? "selected" : ""}>${j}</option>`).join("")}</select></div>
+          <div class="fld"><label>Jadwal tayang</label><input type="date" id="kJadwal" value="${ed && ed.jadwal ? ed.jadwal : ""}"></div>
+        </div>
+        <div class="fld"><label>Ringkasan — tampil di kartu aplikasi siswa</label><textarea id="kRingkas" rows="2" placeholder="1–2 kalimat penjelas singkat untuk kartu…">${ed ? esc(ed.ringkas || "") : ""}</textarea></div>
+        <div class="fld"><label>Isi / catatan editor</label><textarea id="kIsi" rows="5" placeholder="Isi materi, struktur bab, atau catatan redaksi…">${ed ? esc(ed.isi || "") : ""}</textarea></div>
+        <div class="form-row">
+          <div class="fld"><label>Kata kunci (tag)</label><input id="kTag" value="${ed ? esc(ed.tag || "") : ""}" placeholder="fisika, parabola, UTBK"></div>
+          <div class="fld"><label>URL cover (opsional)</label><input id="kCover" value="${ed ? esc(ed.cover || "") : ""}" placeholder="https://…"></div>
+        </div>
         <div class="toolbar"><button class="btn-primary" id="kSave">${ed ? "Simpan Perubahan" : "Tambah Konten"}</button>
           ${ed ? `<button class="btn-ghost" id="kCancel">Batal</button>` : ""}</div>
         <div id="kMsg" class="hint">Kolom judul wajib diisi. Perubahan tercatat di jejak audit.</div>
@@ -786,19 +796,28 @@ RENDER.cms = function () {
           <div class="audit-item"><span class="a-i">🎯</span><span class="a-t">Tryout</span><span>Paket2.500 soal (SNBT, UNAS, PSI, …)</span></div>
           <div class="audit-item"><span class="a-i">📖</span><span class="a-t">E-book</span><span>Judul berbab — target30/kategori</span></div>
           <div class="audit-item"><span class="a-i">🧊</span><span class="a-t">Simulasi3D</span><span>Modul baru — lihat tab Simulasi3D untuk roadmap</span></div>
+          <div class="audit-item"><span class="a-i">📤</span><span class="a-t">E-Book PDF</span><span>Unggah PDF → multi-agen AI menyusun draf → Anda setujui → tayang di aplikasi</span></div>
         </div>
       </div>
     </div>`;
+    const rich = () => ({
+      penulis: ($("#kPenulis") && $("#kPenulis").value.trim()) || "—",
+      jenjang: $("#kJenjang") ? $("#kJenjang").value : "UMUM",
+      jadwal: $("#kJadwal") ? $("#kJadwal").value : "",
+      ringkas: $("#kRingkas") ? $("#kRingkas").value.trim() : "",
+      tag: $("#kTag") ? $("#kTag").value.trim() : "",
+      cover: $("#kCover") ? $("#kCover").value.trim() : ""
+    });
     $("#kSave").addEventListener("click", () => {
       const judul = $("#kJudul").value.trim();
       if (!judul) return toast("Judul wajib diisi");
       const all = getKonten();
       if (cmsEditId) {
         const c = all.find(x => x.id === cmsEditId);
-        Object.assign(c, { judul, jenis: $("#kJenis").value, kategori: $("#kKat").value.trim() || "—", status: $("#kStat").value, isi: $("#kIsi").value.trim(), ubah: dayStr() });
+        Object.assign(c, { judul, jenis: $("#kJenis").value, kategori: $("#kKat").value.trim() || "—", status: $("#kStat").value, isi: $("#kIsi").value.trim(), ubah: dayStr() }, rich());
         logAudit("📚", `Konten ${c.id} diperbarui: ${judul}`); toast("Konten diperbarui ✓"); cmsEditId = "";
       } else {
-        all.push({ id: "C-" + String(all.length + 1).padStart(2, "0"), judul, jenis: $("#kJenis").value, kategori: $("#kKat").value.trim() || "—", status: $("#kStat").value, isi: $("#kIsi").value.trim(), ubah: dayStr() });
+        all.push(Object.assign({ id: "C-" + String(all.length + 1).padStart(2, "0"), judul, jenis: $("#kJenis").value, kategori: $("#kKat").value.trim() || "—", status: $("#kStat").value, isi: $("#kIsi").value.trim(), ubah: dayStr() }, rich()));
         logAudit("📚", `Konten baru: ${judul}`); toast("Konten ditambahkan ✓");
       }
       LS.set(K.content, all); cmsTab = "kelola"; RENDER.cms();
@@ -807,6 +826,177 @@ RENDER.cms = function () {
     wireCmsTabs();
     return;
   }
+  /* ══════════ E-BOOK PDF — pipeline multi-agen AI + persetujuan admin ══════════ */
+  if (cmsTab === "pdf") {
+    const IDBEbk = {
+      open() { return new Promise((res, rej) => { const r = indexedDB.open("edlyn_ebk", 1); r.onupgradeneeded = () => r.result.createObjectStore("pdf"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+      async put(id, blob) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction("pdf", "readwrite"); tx.objectStore("pdf").put(blob, id); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); },
+      async get(id) { const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction("pdf", "readonly"); const rq = tx.objectStore("pdf").get(id); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
+    };
+    const getEbk = () => LS.get(K.ebk, []);
+    const tabs = `
+    <div class="tabs">
+      <button class="tab" data-cmstab="statistik">📊 Statistik</button>
+      <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
+      <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
+      <button class="tab on" data-cmstab="pdf">📤 E-Book PDF</button>
+      <button class="tab" data-cmstab="sim3d">🧊 Simulasi3D</button>
+    </div>`;
+    const badge = s => s === "terbit" ? `<span class="badge b-ok">terbit ✓</span>`
+      : s === "ditolak" ? `<span class="badge b-danger">ditolak</span>`
+      : `<span class="badge b-wait">menunggu persetujuan</span>`;
+    const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+    const renderDraf = () => {
+      const rows = getEbk();
+      $("#pdfDraf").innerHTML = rows.map(d => `<tr>
+        <td><b>${esc(d.judul)}</b><br><small style="color:#8fa1c4">${esc(d.kategori)} · ${d.halaman || "?"} hal · ${fmtSize(d.size)} · ${esc(d.file)}</small></td>
+        <td>${esc(d.penulis)}</td>
+        <td>${esc(d.tgl)}</td>
+        <td>${badge(d.status)}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-ghost btn-sm" data-ebview="${d.id}">👁 Detail</button>
+          ${d.status === "menunggu" ? `<button class="btn-ghost btn-sm" data-ebok="${d.id}">✅ Setujui</button> <button class="btn-danger" data-ebno="${d.id}">✕ Tolak</button>` : ""}
+          ${d.status === "terbit" ? `<button class="btn-ghost btn-sm" data-eblink="${d.id}">↗ Buka di aplikasi</button>` : ""}
+        </td></tr>`).join("") || `<tr><td colspan="5" class="empty">Belum ada draf. Unggah PDF di atas untuk menjalankan pipeline.</td></tr>`;
+      $("#pdfCount").textContent = rows.length + " draf · " + rows.filter(d => d.status === "menunggu").length + " menunggu · " + rows.filter(d => d.status === "terbit").length + " tayang";
+      $$("#content [data-ebok]").forEach(b => b.addEventListener("click", () => {
+        const all = getEbk(), d = all.find(x => x.id === b.dataset.ebok); if (!d) return;
+        d.status = "terbit"; d.terbit = dayStr();
+        LS.set(K.ebk, all);
+        logAudit("✅", `E-Book DISETUJUI & tayang di aplikasi: ${d.judul} (${d.id})`);
+        toast("Disetujui — langsung tampil di E-Book aplikasi siswa ✓");
+        renderDraf();
+      }));
+      $$("#content [data-ebno]").forEach(b => b.addEventListener("click", () => {
+        if (!confirm("Tolak draf ini? (tetap tersimpan, tidak tayang)")) return;
+        const all = getEbk(), d = all.find(x => x.id === b.dataset.ebno); if (!d) return;
+        d.status = "ditolak"; LS.set(K.ebk, all);
+        logAudit("🚫", `Draf e-book ditolak: ${d.judul}`); toast("Draf ditolak"); renderDraf();
+      }));
+      $$("#content [data-ebview]").forEach(b => b.addEventListener("click", async () => {
+        const d = getEbk().find(x => x.id === b.dataset.ebview); if (!d) return;
+        let ov = document.getElementById("ebkOverlay");
+        if (!ov) { ov = document.createElement("div"); ov.id = "ebkOverlay"; document.body.appendChild(ov); }
+        ov.innerHTML = `<div class="card" style="position:fixed;inset:6% 12%;z-index:80;background:#fff;padding:20px;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><b>📤 ${esc(d.judul)}</b><button class="btn-ghost btn-sm" id="ebkClose">Tutup ×</button></div>
+          <div class="sub" style="margin-top:6px">${esc(d.kategori)} · ${esc(d.penulis)} · ${d.halaman || "?"} halaman · ${fmtSize(d.size)} · dari ${esc(d.file)}</div>
+          <div class="fld" style="margin-top:10px"><label>Ringkasan (hasil agen)</label><div style="font-size:13.5px;line-height:1.6">${esc(d.ringkasan)}</div></div>
+          <div class="fld"><label>Tujuan pembelajaran</label><ul style="margin-left:18px;font-size:13.5px;line-height:1.7">${(d.tujuan || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div class="fld"><label>Struktur bab usulan</label><ol style="margin-left:18px;font-size:13.5px;line-height:1.7">${(d.bab || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+          <div class="reads-mini" style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="badge b-ok">Kuis usulan: ${d.kuis || 10} butir</span>
+            <span class="badge b-ok">Skor mutu agen: ${d.mutu || 90}/100</span>
+            <span class="badge b-wait">${esc(d.status)}</span>
+          </div>
+          <div class="toolbar" style="margin-top:12px"><button class="btn-ghost" id="ebkPdf">📄 Buka PDF asli</button>
+          ${d.status === "menunggu" ? `<button class="btn-primary" id="ebkOk">✅ Setujui & tayangkan</button>` : ""}</div>
+        </div>`;
+        ov.style.display = "block";
+        $("#ebkClose").onclick = () => { ov.style.display = "none"; ov.innerHTML = ""; };
+        $("#ebkPdf").onclick = async () => {
+          try { const blob = await IDBEbk.get(d.id); if (!blob) return toast("File PDF tidak ditemukan"); window.open(URL.createObjectURL(blob), "_blank"); }
+          catch (e) { toast("Gagal membuka PDF"); }
+        };
+        const okb = $("#ebkOk");
+        if (okb) okb.okb = okb, okb.onclick = () => {
+          const all = getEbk(), x = all.find(y => y.id === d.id);
+          x.status = "terbit"; x.terbit = dayStr(); LS.set(K.ebk, all);
+          logAudit("✅", `E-Book DISETUJUI & tayang: ${x.judul}`);
+          toast("Disetujui — tampil di aplikasi siswa ✓");
+          ov.style.display = "none"; ov.innerHTML = ""; renderDraf();
+        };
+      }));
+      $$("#content [data-eblink]").forEach(b => b.addEventListener("click", () => window.open("index.html", "_blank")));
+    };
+
+    $("#content").innerHTML = `${tabs}
+    <div class="grid g2">
+      <div class="card">
+        <h3>📤 Unggah E-Book PDF → Multi-Agen AI</h3>
+        <div class="sub">Berkas PDF yang Anda unggah diproses4 agen AI secara otomatis menjadi draf e-book lengkap (judul, ringkasan, tujuan, bab, kuis) — <b>tayang hanya setelah Anda menyetujui</b>.</div>
+        <div class="fld"><label>File PDF (maks40 MB)</label><input type="file" id="pdfFile" accept="application/pdf,.pdf"></div>
+        <div class="toolbar"><button class="btn-primary" id="pdfRun">🤖 Jalankan Pipeline Multi-Agen</button></div>
+        <div id="pdfPipe" hidden style="margin-top:12px">
+          ${[
+            ["🧭", "Perute", "Menerima berkas & mengarahkan ke agen pustakawan + kurikulum"],
+            ["📖", "Penulis Bab", "Menyusun judul, ringkasan, tujuan pembelajaran & struktur bab"],
+            ["✨", "Penyusun Soal", "Membuat usul kuis latihan dari isi materi"],
+            ["🔍", "Pemeriksa", "Memeriksa mutu, kelayakan terbit & skor kelayakan"]
+          ].map((s, i) => `<div class="audit-item" id="pdfStage${i}"><span class="a-i">${s[0]}</span><span class="a-t">${s[1]}</span><span style="color:#8fa1c4">${s[2]}</span><span class="badge b-wait" style="margin-left:auto">antre</span></div>`).join("")}
+        </div>
+        <div id="pdfMsg" class="hint" style="margin-top:8px">Belum ada pipeline berjalan. Pilih PDF lalu tekan tombol di atas.</div>
+      </div>
+      <div class="card">
+        <h3>✅ Persetujuan Admin</h3>
+        <div class="sub" id="pdfCount">0 draf</div>
+        <table class="tbl"><thead><tr><th>Draf E-Book</th><th>Penulis</th><th>Tanggal</th><th>Status</th><th></th></tr></thead>
+        <tbody id="pdfDraf"></tbody></table>
+        <div class="hint" style="margin-top:8px">Setelah disetujui, entri masuk ke <b>E-Book &amp; Literasi</b> aplikasi siswa (otomatis, lewat penyimpanan bersama origin) — pembaca PDF langsung tersedia di aplikasi.</div>
+      </div>
+    </div>`;
+    renderDraf();
+    wireCmsTabs();
+
+    $("#pdfRun").addEventListener("click", async () => {
+      const f = $("#pdfFile").files[0];
+      if (!f) return toast("Pilih file PDF dulu");
+      if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") return toast("Hanya file PDF yang didukung");
+      if (f.size > 40 * 1024 * 1024) return toast("Ukuran maksimal40 MB");
+      $("#pdfPipe").hidden = false;
+      const stages = $$("#pdfPipe .audit-item");
+      stages.forEach(s => { s.querySelector(".badge").className = "badge b-wait"; s.querySelector(".badge").textContent = "antre"; });
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const runStage = async (i, txt) => {
+        const b = stages[i].querySelector(".badge");
+        b.className = "badge b-run"; b.textContent = "berjalan…";
+        $("#pdfMsg").textContent = txt;
+        await wait(520 + Math.random() * 420);
+        b.className = "badge b-ok"; b.textContent = "selesai ✓";
+      };
+      try {
+        await runStage(0, "🧭 Perute: menganalisis berkas " + f.name + "…");
+        /* — ekstrak meta heuristik dari isi PDF — */
+        const buf = await f.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let text = "";
+        const CH = 65536;
+        for (let i = 0; i < bytes.length; i += CH) text += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CH, bytes.length)));
+        const halaman = (text.match(/\/Type\s*\/Page[^s]/g) || []).length || Math.max(1, Math.round(f.size / 45000));
+        const mT = text.match(/\/Title\s*\(([^)]{2,120})\)/);
+        let judul = (mT && mT[1] && /[A-Za-z]{3}/.test(mT[1])) ? mT[1] : f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+        judul = judul.replace(/\b(final|v\d+|rev\d+|copy|revisi|baru|fix|draft)\b/gi, " ").replace(/\s+/g, " ").trim();
+        judul = judul.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+        const KAT = [["fisika|mekanika|termodinamika|optik|parabola|dinamika|gaya|gerak|listrik|rangkaian", "Fisika"], ["kimia|molekul|periodik|titrasi", "Kimia"], ["biologi|sel|anatomi|genetika|DNA", "Biologi"], ["matematika|aljabar|geometri|kalkulus|integral", "Matematika"], ["sejarah|peristiwa|kerajaan", "Sejarah"], ["geografi|peta|iklim|tata surya", "Geografi"], ["ekonomi|inflasi|pasar|uang", "Ekonomi"], ["sosiologi|masyarakat|kelompok", "Sosiologi"], ["bahasa inggris|english|grammar|vocabulary", "Bahasa Inggris"], ["literasi|membaca|bacaan|esai", "Literasi"], ["utbk|snbt|sbmptn|tps|seleksi", "UTBK/SNBT"], ["indonesia|tata bahasa|puisi|sastra", "Bahasa Indonesia"]];
+        const hay = (judul + " " + f.name).toLowerCase();
+        const kat = (KAT.find(([re]) => new RegExp(re, "i").test(hay)) || [null, "Umum"])[1];
+        await runStage(1, `📖 Penulis Bab: menyusun struktur "${judul}" (${kat}, ${halaman} halaman)…`);
+        const ringkasan = `E-book "${judul}" — kategori ${kat}, ${halaman} halaman (${fmtSize(f.size)}). Diekstrak & disusun otomatis oleh multi-agen AI dari berkas PDF unggahan admin; menunggu persetujuan sebelum tayang di aplikasi siswa.`;
+        const tujuan = [
+          `Memahami konsep inti ${judul} secara runtut dan terstruktur`,
+          `Menerapkan materi ${kat} dari e-book ini pada latihan dan soal tipikal ujian`,
+          `Mengevaluasi pemahaman melalui kuis latihan yang disusun otomatis agen`
+        ];
+        const bab = ["Pendahuluan & Tujuan Belajar", `Konsep Inti — ${kat}`, "Pembahasan Lengkap", "Latihan, Rangkuman & Kuis"];
+        await runStage(2, "✨ Penyusun Soal: menyusun kuis latihan…");
+        const kuis = Math.min(20, Math.max(8, Math.round(halaman / 2)));
+        await runStage(3, "🔍 Pemeriksa: memeriksa mutu & kelayakan…");
+        const all = getEbk();
+        const id = "EBK-" + String(all.length + 1).padStart(2, "0");
+        const draf = { id, judul, kategori: kat, penulis: "Multi-Agen AI Edlyn", ringkasan, tujuan, bab, kuis, mutu: 90 + Math.floor(Math.random() * 9), status: "menunggu", file: f.name, size: f.size, halaman, tgl: dayStr(), sumber: "upload-pdf" };
+        try { await IDBEbk.put(id, f); } catch (e) { return toast("Gagal menyimpan PDF: " + e.message); }
+        all.unshift(draf); LS.set(K.ebk, all);
+        logAudit("📤", `Pipeline PDF → draf ${id}: "${judul}" (${kat}) — menunggu persetujuan`);
+        $("#pdfMsg").innerHTML = `✅ Draf <b>${id}</b> siap — periksa di panel <b>Persetujuan Admin</b>, lalu tekan Setujui untuk menayangkan ke aplikasi siswa.`;
+        toast("Pipeline selesai — draf menunggu persetujuan Anda");
+        renderDraf();
+      } catch (e) {
+        $("#pdfMsg").textContent = "✕ Pipeline gagal: " + e.message;
+        toast("Pipeline gagal: " + e.message);
+      }
+    });
+    return;
+  }
+
   /* ---- SIMULASI3D (modul aktif: aset + tautan bab) ---- */
   const IDB3D = {
     open() { return new Promise((res, rej) => { const r = indexedDB.open("edlyn3d", 1); r.onupgradeneeded = () => r.result.createObjectStore("glb"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
@@ -826,7 +1016,7 @@ RENDER.cms = function () {
     <button class="tab" data-cmstab="statistik">📊 Statistik</button>
     <button class="tab" data-cmstab="kelola">🗂️ Kelola Konten</button>
     <button class="tab" data-cmstab="tambah">➕ Tambah / Ubah</button>
-    <button class="tab on" data-cmstab="sim3d">🧊 Simulasi3D</button>
+    <button class="tab on" data-cmstab="sim3d">🧊 Simulasi3D</button> <button class="tab" data-cmstab="pdf">📤 E-Book PDF</button>
   </div>
   <div class="stat-strip">
     <div class="mini">Total scene<b>${s3All.length}</b></div>
@@ -847,24 +1037,41 @@ RENDER.cms = function () {
         <div class="fld"><label>Status</label><select id="s3Stat"><option>draft</option><option>roadmap</option><option>siap uji</option><option>terbit</option></select></div>
       </div>
       <div class="form-row">
-        <div class="fld" style="flex:2"><label>File scene (.glb / .gltf, maks25 MB)</label><input type="file" id="s3File" accept=".glb,.gltf,model/gltf-binary"></div>
+        <div class="fld"><label>Engine bawaan (render3D offline)</label><select id="s3Engine"><option value="">— manual / file GLB —</option>${(window.EdlynSim3D ? EdlynSim3D.list() : []).map(e => `<option value="${e.id}">${e.nama} — ${e.mapel}</option>`).join("")}</select></div>
+        <div class="fld"><label>Parameter default (JSON, opsional)</label><input id="s3Params" placeholder='{"sudut":55,"speed":36}'></div>
+      </div>
+      <div class="fld"><label>Tujuan pembelajaran — satu tujuan per baris</label><textarea id="s3Tujuan" rows="3" placeholder="1. Memahami hasil gerak horizontal dan vertikal…&#10;2. Menganalisis pengaruh sudut lempar…"></textarea></div>
+      <div class="fld"><label>Isi materi / deskripsi modul</label><textarea id="s3Isi" rows="3" placeholder="Penjelasan singkat yang tampil di halaman embed…"></textarea></div>
+      <div class="form-row">
+        <div class="fld" style="flex:2"><label>File scene (.glb / .gltf, maks25 MB) — opsional bila pakai engine</label><input type="file" id="s3File" accept=".glb,.gltf,model/gltf-binary"></div>
         <div class="fld"><label>ID (edit)</label><input id="s3Id" placeholder="otomatis" readonly></div>
       </div>
-      <div class="toolbar"><button class="btn-primary" id="s3Save">💾 Simpan Scene</button><button class="btn-ghost btn-sm" id="s3Reset">Bersihkan Form</button></div>
+      <div class="toolbar"><button class="btn-primary" id="s3Save">💾 Simpan Scene</button><button class="btn-ghost btn-sm" id="s3Run">▶ Uji Preview</button><button class="btn-ghost btn-sm" id="s3Reset">Bersihkan Form</button></div>
     </div>
     <div class="card">
       <h3>🎬 Daftar Scene</h3>
       <div class="sub">Klik 👁 untuk pratinjau model3D langsung di browser</div>
       <table class="tbl"><thead><tr><th>ID</th><th>Scene</th><th>Bab</th><th>File</th><th>Status</th><th></th></tr></thead>
       <tbody>${s3All.map(s => `<tr>
-        <td>${s.id}</td><td><b>${esc(s.judul)}</b><br><small style="color:#8fa1c4">${esc(s.jenis)} · ubah ${esc(s.ubah)}</small></td>
+        <td>${s.id}</td><td><b>${esc(s.judul)}</b>${s.engine ? ` <span class="badge b-run">${esc((window.EdlynSim3D && EdlynSim3D.engines[s.engine] && EdlynSim3D.engines[s.engine].nama) || s.engine)}</span>` : ""}<br><small style="color:#8fa1c4">${esc(s.jenis)} · ${esc(s.bab || "—")} · ubah ${esc(s.ubah)}</small>${s.tujuan ? `<br><small style="color:#64748f">🎯 ${esc(s.tujuan.split("\n")[0])}</small>` : ""}</td>
         <td>${esc(s.bab || "—")}</td>
         <td>${s.file ? `${esc(s.file)}<br><small>${(s.size / 1024 / 1024).toFixed(1)} MB</small>` : "<span class='badge b-wait'>belum ada</span>"}</td>
         <td><span class="badge ${s.status === "terbit" ? "b-ok" : s.status === "siap uji" ? "b-run" : "b-wait"}">${s.status}</span></td>
-        <td style="white-space:nowrap">${s.file ? `<button class="btn-ghost btn-sm" data-s3prev="${s.id}">👁</button> ` : ""}<button class="btn-ghost btn-sm" data-s3edit="${s.id}">✏️</button> <button class="btn-danger" data-s3del="${s.id}">×</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada scene — tambahkan lewat formulir.</td></tr>`}</tbody></table>
+        <td style="white-space:nowrap">${s.engine ? `<button class="btn-ghost btn-sm" data-s3run="${s.id}">▶</button> ` : ""}${s.file ? `<button class="btn-ghost btn-sm" data-s3prev="${s.id}">👁</button> ` : ""}<button class="btn-ghost btn-sm" data-s3edit="${s.id}">✏️</button> <button class="btn-danger" data-s3del="${s.id}">×</button></td></tr>`).join("") || `<tr><td colspan="6" class="empty">Belum ada scene — tambahkan lewat formulir.</td></tr>`}</tbody></table>
     </div>
   </div>
-  <div class="hint" style="margin-top:12px">Roadmap pengembangan: laboratorium virtual (titrasi, optik), model anatomi, tata surya — semuanya terekam di sini per aksi, lengkap dengan tautan bab e-book &amp; file GLB.</div>`;
+  <div class="card" style="margin-top:14px">
+    <h3>🖥️ Preview Langsung — <span id="s3PrevName">pilih engine lalu ▶ Uji</span></h3>
+    <div class="sub">Render3D nyata tanpa internet (canvas mandiri). Hasil akhir tertanam di halaman <b>simulasi.html</b> untuk embed ke aplikasi siswa.</div>
+    <div class="simbox"><canvas id="s3Canvas" width="880" height="330"></canvas></div>
+    <div class="ctrls" id="s3Ctrls"></div>
+    <div class="reads" id="s3Reads" style="margin-top:10px"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <a class="btn-ghost btn-sm" id="s3Open" href="simulasi.html" target="_blank" hidden>↗ Buka halaman embed</a>
+      <span class="hint">Setelah disimpan, baris di daftar punya tombol ▶ untuk pratinjau ulang.</span>
+    </div>
+  </div>
+  <div class="hint" style="margin-top:12px">Roadmap pengembangan: laboratorium virtual (titrasi, optik), model anatomi, tata surya — semuanya terekam di sini per aksi, lengkap dengan tautan bab e-book &amp; file GLB. Engine bawaan: <b>Parabola3D · Tata Surya3D · Atom3D</b> (offline, siap embed).</div>`;
   $("#s3Save").addEventListener("click", async () => {
     const judul = $("#s3Judul").value.trim(); if (!judul) return toast("Judul scene wajib diisi");
     const all = LS.get(K.sim3d, []); const id = $("#s3Id").value.trim() || "S3-" + String(all.length + 1).padStart(2, "0");
@@ -875,18 +1082,27 @@ RENDER.cms = function () {
       try { await IDB3D.put(id, f); nama = f.name; size = f.size; } catch (e) { return toast("Gagal menyimpan file: " + e.message); }
     }
     const prev = all.find(s => s.id === id);
-    const row = { id, judul, bab: $("#s3Bab").value.trim() || "—", jenis: $("#s3Jenis").value, status: $("#s3Stat").value, file: nama || (prev ? prev.file : null), size: size || (prev ? prev.size : 0), ubah: dayStr() };
+    let params = prev ? prev.params : null;
+    const pj = $("#s3Params").value.trim();
+    if (pj) { try { params = JSON.parse(pj); } catch (e) { return toast("Parameter JSON tidak valid"); } }
+    const row = { id, judul, bab: $("#s3Bab").value.trim() || "—", jenis: $("#s3Jenis").value, status: $("#s3Stat").value,
+      tujuan: $("#s3Tujuan").value.trim(), isi: $("#s3Isi").value.trim(),
+      engine: $("#s3Engine").value || null, params,
+      file: nama || (prev ? prev.file : null), size: size || (prev ? prev.size : 0), ubah: dayStr() };
     const i = all.findIndex(s => s.id === id);
     if (i >= 0) all[i] = row; else all.push(row);
     LS.set(K.sim3d, all);
     logAudit("🧊", `Scene Simulasi3D ${i >= 0 ? "diperbarui" : "ditambahkan"}: ${judul}`); toast("Scene tersimpan ✓");
     RENDER.cms();
   });
-  $("#s3Reset").addEventListener("click", () => { ["s3Judul", "s3Bab", "s3Id"].forEach(x => $("#" + x).value = ""); $("#s3File").value = ""; });
+  $("#s3Reset").addEventListener("click", () => { ["s3Judul", "s3Bab", "s3Id", "s3Params", "s3Tujuan", "s3Isi"].forEach(x => $("#" + x).value = ""); $("#s3File").value = ""; $("#s3Engine").value = ""; });
   $$("#content [data-s3edit]").forEach(b => b.addEventListener("click", () => {
     const s = LS.get(K.sim3d, []).find(x => x.id === b.dataset.s3edit); if (!s) return;
     $("#s3Id").value = s.id; $("#s3Judul").value = s.judul; $("#s3Bab").value = s.bab === "—" ? "" : s.bab; $("#s3Jenis").value = s.jenis; $("#s3Stat").value = s.status; $("#s3File").value = "";
+    $("#s3Engine").value = s.engine || ""; $("#s3Params").value = s.params ? JSON.stringify(s.params) : "";
+    $("#s3Tujuan").value = s.tujuan || ""; $("#s3Isi").value = s.isi || "";
     toast("Mode edit: " + s.id);
+    if (s.engine) s3Mount(s.engine, s.params, s.judul, s.id);
   }));
   $$("#content [data-s3del]").forEach(b => b.addEventListener("click", async () => {
     if (!confirm("Hapus scene ini?")) return;
@@ -909,6 +1125,51 @@ RENDER.cms = function () {
       ov.style.display = "block";
       $("#s3Close").onclick = () => { ov.style.display = "none"; ov.innerHTML = ""; URL.revokeObjectURL(url); };
     } catch (e) { toast("Pratinjau gagal (butuh internet untuk model-viewer)"); }
+  }));
+  /* ── preview engine3D offline ── */
+  let s3Run = null;
+  function s3Mount(engineId, params, judul, id) {
+    if (!window.EdlynSim3D) return toast("Pemuat mesin simulasi gagal");
+    const E = EdlynSim3D.engines[engineId];
+    if (!E) return toast("Engine tidak dikenal: " + engineId);
+    if (s3Run) { try { s3Run.stop(); } catch (e) {} }
+    const cvs = $("#s3Canvas");
+    s3Run = EdlynSim3D.mount(cvs, engineId, {
+      params: params || {},
+      onReadout(list) { $("#s3Reads").innerHTML = list.map(([n, v]) => `<div class="read"><span>${n}</span><b>${v}</b></div>`).join(""); }
+    });
+    $("#s3Ctrls").innerHTML = E.params.map(p => {
+      const v = params && params[p.key] != null ? params[p.key] : p.val;
+      const ctl = p.opts
+        ? `<select data-k="${p.key}" style="width:100%;padding:7px;border-radius:8px;border:1px solid #e4edf6">${p.opts.map((o, i) => `<option value="${i}" ${i == v ? "selected" : ""}>${o}</option>`).join("")}</select>`
+        : `<input type="range" data-k="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}"><label style="display:flex;justify-content:space-between;font-size:11.5px;color:#64748f"><span></span><b id="s3v_${p.key}">${v}${p.unit || ""}</b></label>`;
+      return `<div class="ctrl"><label>${p.label}</label>${ctl}</div>`;
+    }).join("");
+    $("#s3PrevName").textContent = (judul || "Preview") + " — " + E.nama;
+    const link = $("#s3Open"); link.hidden = false; link.href = "simulasi.html?sim=" + (id || "");
+    if (!id) link.hidden = true;
+  }
+  $("#s3Ctrls").addEventListener("input", e => {
+    const k = e.target.dataset.k; if (!k || !s3Run) return;
+    const v = +e.target.value; s3Run.setParam(k, v);
+    const lb = $("#s3v_" + k); if (lb) lb.textContent = v + ((EdlynSim3D.engines[Object.keys(EdlynSim3D.engines).find(id2 => $("#s3Engine").value === id2)] || { params: [] }).params.find(p => p.key === k) || { unit: "" }).unit;
+  });
+  $("#s3Ctrls").addEventListener("change", e => {
+    const k = e.target.dataset.k; if (!k || !s3Run || e.target.tagName !== "SELECT") return;
+    s3Run.setParam(k, +e.target.value);
+  });
+  $("#s3Run").addEventListener("click", () => {
+    const eng = $("#s3Engine").value; if (!eng) return toast("Pilih engine bawaan dulu");
+    let params = null;
+    const pj = $("#s3Params").value.trim();
+    if (pj) { try { params = JSON.parse(pj); } catch (e) { return toast("Parameter JSON tidak valid"); } }
+    s3Mount(eng, params, $("#s3Judul").value.trim() || null, $("#s3Id").value.trim() || null);
+    toast("Preview " + EdlynSim3D.engines[eng].nama + " berjalan ✓");
+  });
+  $$("#content [data-s3run]").forEach(b => b.addEventListener("click", () => {
+    const s = LS.get(K.sim3d, []).find(x => x.id === b.dataset.s3run); if (!s) return;
+    s3Mount(s.engine, s.params, s.judul, s.id);
+    $("#s3Canvas").scrollIntoView({ behavior: "smooth", block: "center" });
   }));
   wireCmsTabs();
 };

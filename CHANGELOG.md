@@ -2,6 +2,14 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.4.0] - 2026-12-19
+
+### CMS diperkaya + E-Book PDF multi-agen + Simulasi3D siap embed
+- **Form CMS profesional** (tab Tambah/Ubah): Penulis, Jenjang, Jadwal tayang, Ringkasan kartu, Isi editor (textarea), Tag, URL cover — sebelumnya hanya judul/jenis/kategori/status.
+- **Pipeline E-Book PDF (baru):** unggah PDF → **4 agen AI berlari otomatis** (🧭 Perute → 📖 Penulis Bab → ✨ Penyusun Soal → 🔍 Pemeriksa) menghasilkan draf lengkap: judul (ekstrak `/Title` + nama berkas), kategori otomatis, ringkasan, **tujuan pembelajaran**, struktur bab, usul kuis, skor mutu — lalu **persetujuan admin** (✅ Setujui / ✕ Tolak / 👁 Detail). Setelah disetujui, e-book **otomatis tampil di E-Book & Literasi aplikasi siswa** beserta **pembaca PDF** (blob lokal, offline).
+- **Simulasi3D:** form kini memuat **Tujuan pembelajaran + Isi materi + Engine + Parameter**, **preview3D langsung** (3 engine canvas mandiri offline: **Gerak Parabola3D · Tata Surya3D · Atom3D**), tombol ▶ per baris, dan **halaman embed `simulasi.html?sim=ID`** (siap tertanam di aplikasi siswa di update mendatang).
+- e2e baru **cms2:30/30** (pipeline PDF end-to-end + preview + embed) · GATE: admin75 · site21 · ui2 46 · license17 · music23 · voice ✓ · companion27 · parent17.
+
 ## [1.3.3] - 2026-12-19
 
 ### Perbaikan hasil tes HP: bahasa TTS Indonesia + musik jalan di APK

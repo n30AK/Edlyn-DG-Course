@@ -667,6 +667,18 @@
   <div class="modal-card" id="diagCard"></div>
 </div>
 
+<!-- ═══ Pembaca E-Book PDF (hasil persetujuan admin) ═══ -->
+<div class="modal" id="pdfBookModal" hidden>
+  <div class="modal-card" style="width:min(880px,94vw);max-height:90vh;display:flex;flex-direction:column;padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div><h3 id="pbTitle">📕 E-Book</h3><div class="muted" id="pbMeta" style="font-size:12.5px;margin-top:3px"></div></div>
+      <button class="btn btn-ghost" id="pbClose" style="padding:8px 14px">✕ Tutup</button>
+    </div>
+    <ul id="pbTujuan" style="margin:10px 0 4px 18px;font-size:13px;line-height:1.6;color:#2b3557"></ul>
+    <iframe id="pbFrame" title="Pembaca PDF" style="flex:1;min-height:54vh;border:1px solid #e4edf6;border-radius:12px;background:#f6f9fd"></iframe>
+    <div id="pbErr" class="muted" hidden style="margin-top:8px;font-size:13px">⚠ File PDF tidak ditemukan di penyimpanan lokal perangkat ini.</div>
+  </div>
+</div>
 <div class="modal" id="nameModal" hidden>
   <div class="modal-card name-card">
     <div class="nc-ico">👋</div>

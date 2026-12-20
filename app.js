@@ -69,11 +69,13 @@ const Voice = {
     speechSynthesis.cancel();
     document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
     this.active = true; syncVoiceFab();
+    window.EdlynMusic && EdlynMusic.duck(true); /* musik mengecil saat Edlyn bicara */
     const chunks = splitSpeech(txt);
     let i = 0;
     const finish = () => {
       if (chain !== this._chain) return;
       this.active = false; syncVoiceFab();
+      window.EdlynMusic && EdlynMusic.duck(false); /* volume musik pulih */
       document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
       onend && onend();
     };
@@ -102,6 +104,7 @@ const Voice = {
   stop() {
     this._chain++;
     this.active = false; syncVoiceFab();
+    window.EdlynMusic && EdlynMusic.duck(false);
     if (this.ok) speechSynthesis.cancel();
     document.querySelectorAll(".speaking").forEach(e => e.classList.remove("speaking"));
   },

@@ -154,7 +154,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 /* —— Supabase: pendaftar tersimpan di cloud agar admin memantau lintas perangkat (pilot) —— */
 const SB_URL = "https://qqznhuykohbcstbwhdof.supabase.co", SB_KEY = "sb_publishable_0x3H6nc2yI5Rjdcnho6BHA_rIhOPpOq";
 const sbHeaders = { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
-async function sbPush(u) { try { await fetch(SB_URL + "/rest/v1/reg_users", { method: "POST", headers: Object.assign({}, sbHeaders, { Prefer: "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(u) }); } catch (e) {} }
+async function sbPush(u) { try { await fetch(SB_URL + "/rest/v1/reg_users?on_conflict=email", { method: "POST", headers: Object.assign({}, sbHeaders, { Prefer: "resolution=merge-duplicates,return=minimal" }), body: JSON.stringify(u) }); } catch (e) {} }
 async function sbTouch(email) { try { await fetch(SB_URL + "/rest/v1/reg_users?email=eq." + encodeURIComponent(email), { method: "PATCH", headers: Object.assign({}, sbHeaders, { Prefer: "return=minimal" }), body: JSON.stringify({ last: today() }) }); } catch (e) {} }
 async function sbLogin(email) { try { const r = await fetch(SB_URL + "/rest/v1/reg_users?email=eq." + encodeURIComponent(email) + "&select=*", { headers: sbHeaders }); if (!r.ok) return null; const a = await r.json(); return a[0] || null; } catch (e) { return null; } }
 

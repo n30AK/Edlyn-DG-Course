@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.5.0] - 2026-12-21
+
+### Simulasi3D: template banyak · Wizard AI · kontrol preview
+- **🧩14 template scene siap pakai** di formulir (klik → judul·engine·parameter·tujuan·isi otomatis + preview langsung jalan) — solusi bila belum mahir membuat engine: Parabola×3 · Tata Surya×3 · Atom×4 · Gelombang×2 · Pendulum×2.
+- **✨ Wizard AI** pada field **Tujuan pembelajaran** & **Isi materi** — menyusun otomatis (kontekstual engine/mapel/judul).
+- **🧩 Scene bawaan** (dropdown) menempel di baris upload GLB — pilih template tanpa file.
+- **🎮 Kontrol Preview Langsung**: **⏸ Jeda/▶ Lanjut**, **🌐 Orbit360** (bisa off), **seret kanvas = view360 manual**, **🔄 Reset tampilan**, **📷 Unduh PNG** — berlaku juga di halaman embed `simulasi.html`.
+- **2 engine baru**: **Gelombang Transversal/Longitudinal** (λ, f, T, v=λf) & **Pendulum Sederhana** (T=2π√(L/g)) → total **5 engine**.
+- Perbaikan: bola parabola membeku saat jeda; panah v0 mengikuti sudut lempar.
+- e2e: cms2 **47/47** · GATE lengkap hijau (admin75 · site21 · ui2 46 · license24 · music23 · voice · companion27 · parent17).
+
 ## [1.4.1] - 2026-12-20
 
 ### Generator Lisensi Trial14 Hari (Lisensi & Langganan)

@@ -2,8 +2,10 @@
    EDLYN SIMULASI 3D — mesin simulasi mandiri (canvas2D + proyeksi3D)
    • Tanpa CDN / library eksternal → jalan offline (bundle Windows & APK)
    • Dipakai DUA tempat: dashboard admin (pratinjau) & simulasi.html (embed siswa)
-   • Menyediakan registry engine: parabola · tatasurya · atom
+   • Registry engine: parabola · tatasurya · atom · gelombang · ayun
      masing-masing punya: nama, parameter, TUJUAN, ISI materi, readout
+   • Kontrol pemutar: pause/play · orbit360 otomatis · seret-putar (drag) ·
+     reset tampilan · screenshot PNG — dikembalikan oleh mount() sebagai ctl
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   "use strict";
@@ -36,7 +38,7 @@
         "Menentukan waktu tempuh benda yang dilempar miring dengan berbagai gravitasi"
       ],
       isi: "Benda yang dilemparkan membentuk lintasan lengkung (parabola) karena dipengaruhi kecepatan awal horizontal dan percepatan gravitasi ke bawah. Geser parameter untuk melihat perubahan jangkauan, tinggi maksimum, dan waktu tempuh secara langsung.",
-      build(P) {
+      build(P, t) {
         const rad = P.sudut * Math.PI / 180;
         const v = P.speed, g = P.g;
         const R = v * v * Math.sin(2 * rad) / g;
@@ -44,10 +46,12 @@
         const T = 2 * v * Math.sin(rad) / g;
         const pts = [];
         for (let i = 0; i <= 60; i++) {
-          const t = T * i / 60;
-          pts.push([v * Math.cos(rad) * t, v * Math.sin(rad) * t - 0.5 * g * t * t, 0]);
+          const tt = T * i / 60;
+          pts.push([v * Math.cos(rad) * tt, v * Math.sin(rad) * tt - 0.5 * g * tt * tt, 0]);
         }
-        return { R, Hmax, T, pts, ball: pts[Math.floor((Date.now() / 16) % 61)] };
+        /* bola mengikuti waktu animasi (beku saat pause) */
+        const bi = Math.max(0, Math.min(60, Math.floor(((t || 0) % 1) * 61)));
+        return { R, Hmax, T, pts, ball: pts[bi] };
       },
       readout(d) {
         return [
@@ -56,7 +60,7 @@
           ["Waktu tempuh", d.T.toFixed(2) + " s"]
         ];
       },
-      draw(ctx, st, d) {
+      draw(ctx, st, d, P) {
         /* grid tanah */
         ctx.strokeStyle = "rgba(79,140,255,.28)"; ctx.lineWidth = 1;
         const N = 8, S = 5;
@@ -73,12 +77,13 @@
         ctx.strokeStyle = "#ffb545"; ctx.lineWidth = 3; ctx.beginPath();
         d.pts.forEach((p, i) => { const q = proj(p[0], p[1], p[2], st); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
         ctx.stroke();
-        /* jejak penuh (tipis) + bola */
+        /* bola berjalan di lintasan */
         const ball = d.ball, bp = proj(ball[0], ball[1], ball[2], st);
         ctx.fillStyle = "#4fb3e0"; ctx.beginPath(); ctx.arc(bp[0], bp[1], 7 * bp[2], 0, 7); ctx.fill();
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
-        /* panah v0 */
-        const tip = proj(Math.cos(P_ang(st) ) * 9, Math.sin(P_ang(st)) * 9, 0, st);
+        /* panah v0 — mengikuti sudut lempar */
+        const rad = ((P && P.sudut) || 45) * Math.PI / 180;
+        const tip = proj(Math.cos(rad) * 9, Math.sin(rad) * 9, 0, st);
         ctx.strokeStyle = "#7ee0a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
       }
     },
@@ -221,13 +226,157 @@
         ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.font = "11px Segoe UI";
         ctx.fillText("● elektron   ● inti (proton/neutron)", 10, st.h - 10);
       }
+    },
+
+    /* ──4. GELOMBANG (transversal & longitudinal) ── */
+    gelombang: {
+      nama: "Gelombang Transversal3D",
+      mapel: "Fisika · SMA",
+      params: [
+        { key: "A", label: "Amplitudo", min: 2, max: 14, step: 1, val: 7, unit: " cm" },
+        { key: "f", label: "Frekuensi", min: 0.3, max: 3, step: 0.1, val: 1, unit: " Hz" },
+        { key: "lam", label: "Panjang gelombang", min: 20, max: 90, step: 1, val: 50, unit: " cm" },
+        { key: "tipe", label: "Jenis gerak", min: 0, max: 1, step: 1, val: 0, unit: "", opts: ["Transversal (melinggang)", "Longitudinal (memanjang)"] }
+      ],
+      tujuan: [
+        "Membedakan gerak gelombang transversal dan longitudinal",
+        "Menganalisis hubungan amplitudo, frekuensi, dan panjang gelombang terhadap laju gelombang",
+        "Membaca nilai frekuensi, periode, dan laju gelombang dari hasil simulasi"
+      ],
+      isi: "Gelombang membawa energi tanpa memindahkan zat. Pada gelombang transversal partikel bergetar tegak lurus arah rambatan; pada longitudinal bergetar searah arah rambatan (rapat–renggang). Ubah amplitudo, frekuensi, dan panjang gelombang untuk melihat perubahan bentuk gelombang serta hitung laju v = λ · f langsung dari readout.",
+      build(P, t) {
+        const pts = [], N = 140, span = 96;
+        const k = 2 * Math.PI / P.lam, w = 2 * Math.PI * P.f;
+        const lon = Math.round(P.tipe) === 1;
+        for (let i = 0; i <= N; i++) {
+          const x0 = -span / 2 + span * i / N;
+          const s = Math.sin(k * x0 - w * t);
+          if (lon) pts.push({ x: x0 + P.A * 0.9 * s, y: 0, s });
+          else pts.push({ x: x0, y: P.A * s, s });
+        }
+        return { pts, lon, span };
+      },
+      readout(d, P) {
+        const v = (P.lam / 100) * P.f;
+        return [
+          ["Panjang gelombang (λ)", P.lam + " cm"],
+          ["Frekuensi (f)", P.f.toFixed(1) + " Hz"],
+          ["Periode (T)", (1 / P.f).toFixed(2) + " s"],
+          ["Laju gelombang (v = λf)", v.toFixed(2) + " m/s"]
+        ];
+      },
+      draw(ctx, st, d, P) {
+        const base = proj(0, 0, 0, st);
+        /* sumbu datar */
+        const L = proj(-d.span / 2, 0, 0, st), R = proj(d.span / 2, 0, 0, st);
+        ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.lineTo(R[0], R[1]); ctx.stroke();
+        if (d.lon) {
+          /* partikel longitudinal: rapat–renggang */
+          d.pts.forEach((p, i) => {
+            if (i % 4) return;
+            const q = proj(p.x, Math.sin(p.x * 0.8) * 3, 0, st);
+            const warm = (p.s + 1) / 2;
+            ctx.fillStyle = `rgba(${Math.round(79 + warm * 176)},${Math.round(179 - warm * 60)},${Math.round(224 - warm * 155)},.95)`;
+            ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(2.4, 3.6 * q[2]), 0, 7); ctx.fill();
+          });
+        } else {
+          /* lintasan gelombang transversal */
+          ctx.strokeStyle = "#4fb3e0"; ctx.lineWidth = 3; ctx.beginPath();
+          d.pts.forEach((p, i) => {
+            const q = proj(p.x, p.y, 0, st);
+            i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+          });
+          ctx.stroke();
+          /* garis amplitudo di pusat */
+          const top = proj(0, P.A, 0, st), bot = proj(0, -P.A, 0, st);
+          ctx.strokeStyle = "rgba(255,181,69,.7)"; ctx.setLineDash([5, 5]);
+          ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(255,181,69,.9)"; ctx.font = "11px Segoe UI";
+          ctx.fillText("A = " + P.A + " cm", top[0] + 6, top[1] - 4);
+        }
+        /* penanda1λ */
+        const w2 = proj(d.span / 2, d.lon ? 6 : P.A + 8, 0, st);
+        ctx.fillStyle = "rgba(126,224,163,.95)"; ctx.font = "11px Segoe UI";
+        ctx.fillText("λ = " + P.lam + " cm", w2[0] - 60, w2[1]);
+        void base;
+      }
+    },
+
+    /* ──5. PENDULUM / AYUN ── */
+    ayun: {
+      nama: "Pendulum Sederhana3D",
+      mapel: "Fisika · SMA",
+      params: [
+        { key: "L", label: "Panjang tali", min: 0.3, max: 2.4, step: 0.1, val: 1.2, unit: " m" },
+        { key: "th0", label: "Sudut awal", min: 5, max: 40, step: 1, val: 22, unit: "°" },
+        { key: "g", label: "Gravitasi", min: 1.6, max: 24, step: 0.1, val: 9.8, unit: " m/s²" }
+      ],
+      tujuan: [
+        "Memahami gerak osilasi pendulum dan faktor yang memengaruhi periodenya",
+        "Menganalisis hubungan panjang tali dengan periode ayunan (T = 2π√(L/g))",
+        "Menguji bahwa periode tidak bergantung pada besar sudut awal (pendekatan sudut kecil)"
+      ],
+      isi: "Pendulum adalah benda berat yang tergantung pada tali dan berayun bolak-balik. Periode ayunan ditentukan oleh panjang tali dan percepatan gravitasi, bukan oleh massa bandul. Ubah panjang tali dan sudut awal untuk mengamati perubahan periode, lalu bandingkan hasil simulasi dengan rumus T = 2π√(L/g).",
+      build(P, t) {
+        const w = Math.sqrt(P.g / P.L);            /* frekuensi sudut */
+        const th = P.th0 * Math.PI / 180 * Math.cos(w * t);   /* sudut saat ini */
+        const K = 30;                              /* skala dunia */
+        const bx = P.L * K * Math.sin(th);         /* posisi bandul */
+        const by = 44 - P.L * K * Math.cos(th);
+        /* jejak busur */
+        const arc = [];
+        for (let i = 0; i <= 32; i++) {
+          const a = -P.th0 * Math.PI / 180 + (i / 32) * (P.th0 * Math.PI / 180) * 2;
+          arc.push([P.L * K * Math.sin(a), 44 - P.L * K * Math.cos(a), 0]);
+        }
+        return { th, bx, by, arc, w, T: 2 * Math.PI / w };
+      },
+      readout(d, P) {
+        return [
+          ["Periode (T)", d.T.toFixed(2) + " s"],
+          ["Frekuensi (f)", (1 / d.T).toFixed(2) + " Hz"],
+          ["Sudut saat ini", (d.th * 180 / Math.PI).toFixed(1) + "°"],
+          ["Gravitasi", P.g.toFixed(1) + " m/s²"]
+        ];
+      },
+      draw(ctx, st, d, P) {
+        const pivot = proj(0, 44, 0, st);
+        const bob = proj(d.bx, d.by, 0, st);
+        /* penyangga */
+        const h1 = proj(-7, 48, 0, st), h2 = proj(7, 48, 0, st);
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(h1[0], h1[1]); ctx.lineTo(h2[0], h2[1]); ctx.stroke();
+        /* jejak busur (dashed) */
+        ctx.strokeStyle = "rgba(255,181,69,.55)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        d.arc.forEach((p, i) => { const q = proj(p[0], p[1], 0, st); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+        ctx.stroke(); ctx.setLineDash([]);
+        /* tali */
+        ctx.strokeStyle = "#e6edff"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(pivot[0], pivot[1]); ctx.lineTo(bob[0], bob[1]); ctx.stroke();
+        /* bandul */
+        const g = ctx.createRadialGradient(bob[0] - 2, bob[1] - 2, 1, bob[0], bob[1], 9 * bob[2]);
+        g.addColorStop(0, "#7ee0a3"); g.addColorStop(1, "#2f9e63");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bob[0], bob[1], 8 * bob[2], 0, 7); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
+        /* sumbu tegak lurus (acuan sudut) */
+        const down = proj(0, 6, 0, st);
+        ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.moveTo(pivot[0], pivot[1]); ctx.lineTo(down[0], down[1]); ctx.stroke(); ctx.setLineDash([]);
+        /* label */
+        ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = "11px Segoe UI";
+        ctx.fillText("θ = " + (d.th * 180 / Math.PI).toFixed(1) + "°", pivot[0] + 8, pivot[1] + 16);
+        ctx.fillText("L = " + P.L.toFixed(1) + " m", bob[0] + 12, bob[1] + 4);
+      }
     }
   };
 
-  function P_ang() { return Math.PI / 4; } /* sudut v0 parabola (45° gaya) */
-
   /* ── mount: jalankan engine di canvas ──
-     opts: {params:{}, onReadout(list)} → mengembalikan {stop, update, readout} */
+     opts: {params:{}, onReadout(list)} → ctl:
+       {stop, update, setParam, params, readoutNow,
+        pause, play, toggle, paused, setOrbit, orbit, resetView, getTime, screenshot} */
   function mount(canvas, engineId, opts) {
     opts = opts || {};
     const E = ENGINES[engineId];
@@ -238,12 +387,17 @@
     E.params.forEach(p => { P[p.key] = (opts.params && opts.params[p.key] != null) ? +opts.params[p.key] : p.val; });
     if (opts.params && opts.params.unsur != null) P.unsur = +opts.params.unsur;
     const st = { yaw: 0.6, pitch: 0.42, dist: 130, scale: Math.min(W, H) / 95, cx: W / 2, cy: H / 2 + 14, w: W, h: H };
-    let raf = 0, t0 = Date.now(), running = true;
+    let raf = 0, running = true, paused = false, orbit = true, dragging = false;
+    let t = 0, last = Date.now();
 
     function frame() {
       if (!running) return;
-      const t = (Date.now() - t0) / 1000;
-      st.yaw += 0.0035; /* kamera orbit halus */
+      const now = Date.now();
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!paused) {
+        t += dt;
+        if (orbit && !dragging) st.yaw += dt * 0.21;   /* orbit360 halus (auto) */
+      }
       ctx.clearRect(0, 0, W, H);
       /* latar angkasa */
       const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -261,13 +415,40 @@
       } catch (e) { running = false; }
       raf = requestAnimationFrame(frame);
     }
+
+    /* seret kanvas untuk memutar sudut pandang (drag-orbit) */
+    canvas.style.touchAction = "none";
+    canvas.onpointerdown = e => { dragging = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} canvas._lx = e.clientX; canvas._ly = e.clientY; };
+    canvas.onpointermove = e => {
+      if (!dragging) return;
+      const dx = e.clientX - (canvas._lx || e.clientX), dy = e.clientY - (canvas._ly || e.clientY);
+      canvas._lx = e.clientX; canvas._ly = e.clientY;
+      st.yaw += dx * 0.011;
+      st.pitch = Math.max(-0.15, Math.min(1.25, st.pitch + dy * 0.008));
+    };
+    const endDrag = () => { dragging = false; };
+    canvas.onpointerup = endDrag; canvas.onpointercancel = endDrag; canvas.onpointerleave = endDrag;
+
     frame();
     return {
       update(next) { Object.keys(next || {}).forEach(k => { P[k] = +next[k]; }); },
       setParam(k, v) { P[k] = v; },
       params: P,
-      readoutNow() { try { return E.readout(E.build(P, 0), P); } catch (e) { return []; } },
-      stop() { running = false; cancelAnimationFrame(raf); }
+      readoutNow() { try { return E.readout(E.build(P, t), P); } catch (e) { return []; } },
+      stop() {
+        running = false; cancelAnimationFrame(raf);
+        canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = canvas.onpointerleave = null;
+      },
+      /* ── kontrol pemutar ── */
+      pause() { paused = true; },
+      play() { paused = false; last = Date.now(); },
+      toggle() { if (paused) this.play(); else this.pause(); return paused; },
+      get paused() { return paused; },
+      setOrbit(v) { orbit = !!v; },
+      get orbit() { return orbit; },
+      resetView() { st.yaw = 0.6; st.pitch = 0.42; t = 0; last = Date.now(); },
+      getTime() { return t; },
+      screenshot() { try { return canvas.toDataURL("image/png"); } catch (e) { return null; } }
     };
   }
 

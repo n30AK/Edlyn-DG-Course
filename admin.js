@@ -1010,6 +1010,51 @@ RENDER.cms = function () {
     { id: "S3-03", judul: "Tata Surya Interaktif", bab: "IPA VII · Tata Surya", jenis: "Visualisasi konsep", file: null, size: 0, status: "roadmap", ubah: dayStr() }
   ];
   const s3All = LS.get(K.sim3d, null) || (LS.set(K.sim3d, s3Seed), s3Seed);
+  /* ──14 template scene siap pakai — solusi bila admin tidak mahir membuat engine ── */
+  const S3_TPL = [
+    { judul: "Gerak Parabola — Lemparan45°", engine: "parabola", mapel: "Fisika", kelas: "Kelas X", params: { sudut: 45, speed: 30, g: 9.8 },
+      tujuan: "1. Memahami resultan gerak horizontal dan vertikal pada lintasan parabola\n2. Menganalisis pengaruh sudut lempar45° terhadap jangkauan maksimum\n3. Membaca jangkauan, tinggi maksimum, dan waktu tempuh dari readout simulasi",
+      isi: "Simulasi menampilkan benda yang dilempar membentuk lintasan parabola. Atur sudut45° sebagai sudut optimum jangkauan terjauh, lalu bandingkan dengan sudut lain pada gravitasi Bumi (9,8 m/s²). Siswa mencatat perubahan jangkauan dan tinggi maksimum di tabel pengamatan." },
+    { judul: "Lempar Peluru — Jarak Maksimum", engine: "parabola", mapel: "Fisika", kelas: "Kelas X", params: { sudut: 42, speed: 45, g: 9.8 },
+      tujuan: "1. Menjelaskan teknik lemparan peluru untuk jarak maksimum\n2. Menganalisis gabungan kecepatan45 m/s pada berbagai sudut lempar\n3. Membandingkan hasil simulasi dengan data rekor lemparan peluru",
+      isi: "Atlet melempar peluru dengan kecepatan awal besar pada sudut42–45°. Ubah sudut dan kecepatan untuk menemukan kombinasi yang menghasilkan jangkauan terjauh, amati pula pengaruh gravitasi terhadap waktu di udara." },
+    { judul: "Gerak Vertikal Naik-Turun", engine: "parabola", mapel: "Fisika", kelas: "Kelas X", params: { sudut: 80, speed: 25, g: 9.8 },
+      tujuan: "1. Menganalisis gerak benda naik lalu turun pada lintasan hampir vertikal\n2. Menentukan ketinggian maksimum dan waktu jatuh kembali\n3. Mengamati kesimetrisan waktu naik dan waktu turun",
+      isi: "Benda dilempar hampir tegak ke atas. Amati bahwa waktu naik sama dengan waktu turun, ketinggian maksimum terjadi saat kecepatan vertikal nol, dan seluruh gerak dipengaruhi percepatan gravitasi." },
+    { judul: "Tata Surya Kita", engine: "tatasurya", mapel: "IPA", kelas: "SMP–SMA", params: { kecepatan: 1, skala: 1, inkl: 34 },
+      tujuan: "1. Menyebutkan urutan planet dari Matahari\n2. Membandingkan jarak dan periode revolusi tiap planet\n3. Mengamati susunan tata surya dari sudut pandang3D",
+      isi: "Matahari berada di pusat dengan lima planet terdekat mengorbit: Merkurius, Venus, Bumi, Mars, Jupiter. Ubah kecepatan waktu untuk melihat Bumi menyelesaikan satu revolusi sementara Jupiter baru sebagian kecil orbitnya." },
+    { judul: "Revolusi Planet & Periode Orbit", engine: "tatasurya", mapel: "IPA", kelas: "SMA", params: { kecepatan: 3.5, skala: 1.15, inkl: 30 },
+      tujuan: "1. Menganalisis hubungan jarak orbit dengan periode revolusi\n2. Membandingkan laju revolusi Merkurius hingga Jupiter\n3. Menjelaskan hukum Kepler ringkas dari animasi",
+      isi: "Dengan waktu dipercepat3,5× terlihat Merkurius sangat cepat sedangkan Jupiter lambat. Hal ini menunjukkan makin jauh planet dari Matahari, makin panjang periode revolusinya (Hukum Kepler III)." },
+    { judul: "Bidang Orbit & Inklinitas Tata Surya", engine: "tatasurya", mapel: "IPA", kelas: "SMP", params: { kecepatan: 0.6, skala: 1.35, inkl: 62 },
+      tujuan: "1. Mengamati bidang orbit planet yang hampir datar\n2. Memahami sudut pandang terhadap bentuk orbit yang terlihat\n3. Mendeskripsikan gerak revolusi dalam3 dimensi",
+      isi: "Ubah sudut pandang untuk melihat orbit sebagai elips yang melengkung — Bumi bergerak pada bidang orbit yang datar. Cocok untuk memahami bahwa tata surya berbentuk piringan datar." },
+    { judul: "Atom Hidrogen (H)", engine: "atom", mapel: "Kimia", kelas: "Kelas X", params: { unsur: 0, rotasi: 1, inkl: 38 },
+      tujuan: "1. Menjelaskan susunan elektron atom hidrogen (1 elektron)\n2. Menghubungkan nomor atom1 dengan jumlah proton dan elektron\n3. Mengamati inti dan satu elektron yang mengorbit",
+      isi: "Hidrogen adalah unsur terkecil:1 proton di inti dan1 elektron pada cangkang K. Amati gerak elektron tunggal mengelilingi inti, lalu hubungkan dengan konfigurasi elektron H =1." },
+    { judul: "Atom Oksigen (O)", engine: "atom", mapel: "Kimia", kelas: "Kelas X", params: { unsur: 1, rotasi: 1.2, inkl: 38 },
+      tujuan: "1. Menuliskan konfigurasi elektron oksigen (2,6)\n2. Menghitung jumlah elektron per cangkang dari nomor atom8\n3. Menganalisis kecenderungan oksigen menangkap2 elektron",
+      isi: "Oksigen memiliki8 proton dan8 elektron tersusun2 pada cangkang K dan6 pada cangkang L. Ubah kecepatan rotasi dan sudut pandang untuk melihat jarak antar-cangkang secara jelas." },
+    { judul: "Atom Natrium (Na)", engine: "atom", mapel: "Kimia", kelas: "Kelas X", params: { unsur: 2, rotasi: 1, inkl: 45 },
+      tujuan: "1. Menuliskan konfigurasi elektron natrium (2,8,1)\n2. Menjelaskan sifat logam natrium berdasarkan1 elektron valensi\n3. Mengamati tiga cangkang elektron dalam3 dimensi",
+      isi: "Natrium (Z =11) menyusun elektron2,8,1. Satu elektron valensi mudah lepas sehingga Na bersifat logam reaktif. Amati tiga cangkang mengelilingi inti dan diskusikan mengapa Na membentuk ion Na⁺." },
+    { judul: "Atom Klor (Cl)", engine: "atom", mapel: "Kimia", kelas: "Kelas X", params: { unsur: 3, rotasi: 1.1, inkl: 38 },
+      tujuan: "1. Menuliskan konfigurasi elektron klor (2,8,7)\n2. Menjelaskan kecenderungan Cl menangkap1 elektron menjadi ion Cl⁻\n3. Membandingkan jumlah elektron valensi Na dan Cl",
+      isi: "Klor (Z =17) memiliki7 elektron valensi sehingga cenderung menangkap1 elektron. Amati cangkang terluar hampir penuh, lalu bandingkan dengan natrium untuk memahami ikatan ionik NaCl." },
+    { judul: "Gelombang Transversal", engine: "gelombang", mapel: "Fisika", kelas: "Kelas X", params: { A: 7, f: 1, lam: 50, tipe: 0 },
+      tujuan: "1. Mengidentifikasi bagian gelombang: puncak, lembah, dan amplitudo\n2. Menganalisis pengaruh frekuensi dan panjang gelombang terhadap laju\n3. Membaca nilai λ, f, T, dan v dari readout simulasi",
+      isi: "Gelombang transversal bergerak naik-turun tegak lurus arah rambatan. Ubah amplitudo untuk melihat tinggi gelombang, ubah frekuensi untuk melihat kecepatan getaran, lalu hitung laju gelombang v = λ · f dari readout." },
+    { judul: "Gelombang Longitudinal — Rapat–Renggang", engine: "gelombang", mapel: "Fisika", kelas: "Kelas XI", params: { A: 9, f: 1.4, lam: 60, tipe: 1 },
+      tujuan: "1. Membedakan gerak longitudinal dari transversal\n2. Mengamati daerah rapat dan renggang berpindah searah rambatan\n3. Menjelaskan bunyi sebagai contoh gelombang mekanik longitudinal",
+      isi: "Partikel bergetar searah arah rambatan membentuk pola rapat dan renggang yang merambat. Ubah frekuensi untuk melihat perubahan jarak antar rapat, dan hubungkan dengan sifat bunyi dalam medium." },
+    { judul: "Pendulum Sederhana", engine: "ayun", mapel: "Fisika", kelas: "Kelas X", params: { L: 1.2, th0: 22, g: 9.8 },
+      tujuan: "1. Mengamati gerak osilasi pendulum bolak-balik\n2. Membaca periode ayunan dari readout dan membandingkan dengan T = 2π√(L/g)\n3. Menjelaskan energi potensial ↔ kinetik saat bandul berayun",
+      isi: "Bandul berayun bolak-balik mengubah energi potensial menjadi kinetik dan sebaliknya. Amati periode pada panjang tali1,2 m, lalu hitung T = 2π√(L/g) dan cocokkan dengan nilai readout simulasi." },
+    { judul: "Pengaruh Panjang Tali terhadap Periode", engine: "ayun", mapel: "Fisika", kelas: "Kelas X", params: { L: 2.2, th0: 15, g: 9.8 },
+      tujuan: "1. Menyelidiki hubungan panjang tali dengan periode pendulum\n2. Membandingkan periode tali pendek vs panjang\n3. Menyimpulkan bahwa periode tidak bergantung pada massa bandul",
+      isi: "Atur panjang tali dari0,3 m hingga2,4 m dan amati periode berubah — makin panjang tali, makin lambat ayunan. Gunakan sudut awal kecil agar hasil sesuai pendekatan sudut kecil." }
+  ];
   const babOpts = LS.get(K.content, []).map(c => c.judul);
   $("#content").innerHTML = `
   <div class="tabs">
@@ -1040,10 +1085,14 @@ RENDER.cms = function () {
         <div class="fld"><label>Engine bawaan (render3D offline)</label><select id="s3Engine"><option value="">— manual / file GLB —</option>${(window.EdlynSim3D ? EdlynSim3D.list() : []).map(e => `<option value="${e.id}">${e.nama} — ${e.mapel}</option>`).join("")}</select></div>
         <div class="fld"><label>Parameter default (JSON, opsional)</label><input id="s3Params" placeholder='{"sudut":55,"speed":36}'></div>
       </div>
-      <div class="fld"><label>Tujuan pembelajaran — satu tujuan per baris</label><textarea id="s3Tujuan" rows="3" placeholder="1. Memahami hasil gerak horizontal dan vertikal…&#10;2. Menganalisis pengaruh sudut lempar…"></textarea></div>
-      <div class="fld"><label>Isi materi / deskripsi modul</label><textarea id="s3Isi" rows="3" placeholder="Penjelasan singkat yang tampil di halaman embed…"></textarea></div>
+      <div class="fld"><label>🧩 Template scene siap pakai — klik untuk isi otomatis (judul · engine · parameter · tujuan · isi) <span style="font-weight:400;color:#64748f">— tidak perlu mahir membuat engine</span></label>
+        <div class="tpl-grid">${S3_TPL.map((t2, i) => `<button type="button" class="tpl" data-tpl="${i}"><b>${t2.judul}</b><small>${t2.mapel} · ${t2.kelas} · ${(window.EdlynSim3D && EdlynSim3D.engines[t2.engine]) ? EdlynSim3D.engines[t2.engine].nama : t2.engine}</small></button>`).join("")}</div>
+      </div>
+      <div class="fld"><label>Tujuan pembelajaran — satu tujuan per baris <button type="button" class="ai-wiz" id="s3WizT" title="Susun tujuan otomatis dengan AI">✨ Wizard AI</button></label><textarea id="s3Tujuan" rows="3" placeholder="1. Memahami hasil gerak horizontal dan vertikal…&#10;2. Menganalisis pengaruh sudut lempar…"></textarea></div>
+      <div class="fld"><label>Isi materi / deskripsi modul <button type="button" class="ai-wiz" id="s3WizI" title="Susun isi materi otomatis dengan AI">✨ Wizard AI</button></label><textarea id="s3Isi" rows="3" placeholder="Penjelasan singkat yang tampil di halaman embed…"></textarea></div>
       <div class="form-row">
-        <div class="fld" style="flex:2"><label>File scene (.glb / .gltf, maks25 MB) — opsional bila pakai engine</label><input type="file" id="s3File" accept=".glb,.gltf,model/gltf-binary"></div>
+        <div class="fld" style="flex:2"><label>File scene (.glb / .gltf, maks25 MB) — opsional bila pakai engine</label><input type="file" id="s3File" accept=".glb,.gltf,model/gltf-binary"><div style="font-size:11px;color:#64748f;margin-top:4px">Tanpa file GLB? Pakai <b>template engine bawaan</b> di sebelah →</div></div>
+        <div class="fld"><label>🧩 Scene bawaan (engine aplikasi)</label><select id="s3ScenePick"><option value="">— pilih template —</option>${S3_TPL.map((t2, i) => `<option value="${i}">${t2.judul}</option>`).join("")}</select></div>
         <div class="fld"><label>ID (edit)</label><input id="s3Id" placeholder="otomatis" readonly></div>
       </div>
       <div class="toolbar"><button class="btn-primary" id="s3Save">💾 Simpan Scene</button><button class="btn-ghost btn-sm" id="s3Run">▶ Uji Preview</button><button class="btn-ghost btn-sm" id="s3Reset">Bersihkan Form</button></div>
@@ -1065,6 +1114,13 @@ RENDER.cms = function () {
     <div class="sub">Render3D nyata tanpa internet (canvas mandiri). Hasil akhir tertanam di halaman <b>simulasi.html</b> untuk embed ke aplikasi siswa.</div>
     <div class="simbox"><canvas id="s3Canvas" width="880" height="330"></canvas></div>
     <div class="ctrls" id="s3Ctrls"></div>
+    <div class="s3player" id="s3Player">
+      <button type="button" class="btn-ghost btn-sm" id="s3pPause">⏸ Jeda</button>
+      <button type="button" class="btn-ghost btn-sm on" id="s3pOrbit">🌐 Orbit360</button>
+      <button type="button" class="btn-ghost btn-sm" id="s3pReset">🔄 Reset tampilan</button>
+      <button type="button" class="btn-ghost btn-sm" id="s3pShot">📷 Unduh PNG</button>
+      <span style="font-size:11.5px;color:#64748f">🖱️ seret kanvasnya untuk memutar sudut pandang (view360 manual)</span>
+    </div>
     <div class="reads" id="s3Reads" style="margin-top:10px"></div>
     <div class="toolbar" style="margin-top:10px">
       <a class="btn-ghost btn-sm" id="s3Open" href="simulasi.html" target="_blank" hidden>↗ Buka halaman embed</a>
@@ -1148,6 +1204,45 @@ RENDER.cms = function () {
     $("#s3PrevName").textContent = (judul || "Preview") + " — " + E.nama;
     const link = $("#s3Open"); link.hidden = false; link.href = "simulasi.html?sim=" + (id || "");
     if (!id) link.hidden = true;
+    /* ── kontrol pemutar preview: jeda / orbit360 / reset / PNG ── */
+    const pPause = $("#s3pPause"), pOrbit = $("#s3pOrbit");
+    if (pPause) {
+      pPause.textContent = "⏸ Jeda";
+      pPause.onclick = () => {
+        if (!s3Run) return;
+        const nowPaused = s3Run.toggle();
+        pPause.textContent = nowPaused ? "▶ Lanjut" : "⏸ Jeda";
+        toast(nowPaused ? "Preview dijeda" : "Preview berjalan kembali");
+      };
+    }
+    if (pOrbit) {
+      pOrbit.classList.add("on");
+      pOrbit.onclick = () => {
+        if (!s3Run) return;
+        const on = !s3Run.orbit;
+        s3Run.setOrbit(on);
+        pOrbit.classList.toggle("on", on);
+        toast(on ? "Orbit360 aktif ✓" : "Orbit360 mati — seret kanvas untuk putar");
+      };
+    }
+    const pReset = $("#s3pReset");
+    if (pReset) pReset.onclick = () => {
+      if (!s3Run) return;
+      s3Run.resetView();
+      if (pPause) pPause.textContent = "⏸ Jeda";
+      toast("Tampilan direset ✓");
+    };
+    const pShot = $("#s3pShot");
+    if (pShot) pShot.onclick = () => {
+      if (!s3Run) return;
+      const url = s3Run.screenshot();
+      if (!url) return toast("Gagal mengambil gambar");
+      const nm = (($("#s3PrevName").textContent || "preview").split(" —")[0] || "preview").trim().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-") || "preview";
+      const a2 = document.createElement("a");
+      a2.href = url; a2.download = nm + ".png";
+      document.body.appendChild(a2); a2.click(); a2.remove();
+      toast("PNG preview diunduh ✓");
+    };
   }
   $("#s3Ctrls").addEventListener("input", e => {
     const k = e.target.dataset.k; if (!k || !s3Run) return;
@@ -1171,6 +1266,60 @@ RENDER.cms = function () {
     s3Mount(s.engine, s.params, s.judul, s.id);
     $("#s3Canvas").scrollIntoView({ behavior: "smooth", block: "center" });
   }));
+  /* ── Wizard AI: susun tujuan & isi otomatis ── */
+  function s3Wizard(kind) {
+    const judul = $("#s3Judul").value.trim() || "modul simulasi ini";
+    const engId = $("#s3Engine").value;
+    const E = (window.EdlynSim3D && engId && EdlynSim3D.engines[engId]) || null;
+    if (kind === "t") {
+      let lines;
+      if (E) {
+        const p1 = (E.params[0] || {}).label || "parameter utama";
+        const p2 = (E.params[1] || {}).label || "parameter pendukung";
+        const mapel = (E.mapel || "pembelajaran").split("·")[0].trim();
+        lines = [
+          `Memahami konsep ${E.nama.replace(/3D$/, "")} melalui modul "${judul}"`,
+          `Menganalisis pengaruh ${p1.toLowerCase()} dan ${p2.toLowerCase()} terhadap hasil pengamatan simulasi`,
+          `Menyimpulkan konsep pokok ${mapel.toLowerCase()} dari data simulasi dengan bahasa yang tepat`
+        ];
+      } else {
+        lines = [
+          `Memahami materi "${judul}" melalui simulasi interaktif`,
+          "Menganalisis pengaruh variabel utama terhadap hasil pengamatan",
+          "Menyimpulkan konsep dari data hasil simulasi secara sistematis"
+        ];
+      }
+      $("#s3Tujuan").value = lines.map((l, i) => `${i + 1}. ${l}`).join("\n");
+      toast(`Wizard AI menyusun ${lines.length} tujuan ✓`);
+    } else {
+      let txt;
+      if (E) {
+        const pList = E.params.map(p => p.label.toLowerCase()).slice(0, 3).join(", ");
+        const mapel = (E.mapel || "pembelajaran").split("·")[0].trim();
+        txt = `Modul "${judul}" dirancang untuk mata pelajaran ${mapel} dengan pendekatan simulasi3D interaktif. ${E.isi} Siswa memvariasikan ${pList} sambil mencatat setiap perubahan readout, membandingkan dua pengaturan yang berbeda, lalu menuliskan kesimpulan sendiri di lembar kerja.`;
+      } else {
+        txt = `Modul "${judul}" menyajikan materi melalui simulasi interaktif. Siswa mengamati perubahan yang terjadi saat parameter diubah, mencatat datanya, lalu menyimpulkan konsep secara mandiri. Cocok sebagai pengantar praktikum atau bahan diskusi kelas.`;
+      }
+      $("#s3Isi").value = txt;
+      toast("Wizard AI menyusun isi materi ✓");
+    }
+  }
+  if ($("#s3WizT")) $("#s3WizT").addEventListener("click", e => { e.preventDefault(); s3Wizard("t"); });
+  if ($("#s3WizI")) $("#s3WizI").addEventListener("click", e => { e.preventDefault(); s3Wizard("i"); });
+  /* ── Template gallery + scene bawaan ── */
+  function applyTpl(i) {
+    const tpl = S3_TPL[i]; if (!tpl) return;
+    $("#s3Judul").value = tpl.judul;
+    $("#s3Engine").value = tpl.engine;
+    $("#s3Params").value = JSON.stringify(tpl.params);
+    $("#s3Tujuan").value = tpl.tujuan;
+    $("#s3Isi").value = tpl.isi;
+    s3Mount(tpl.engine, tpl.params, tpl.judul, null);
+    toast("Template \"" + tpl.judul + "\" dimuat ✓");
+  }
+  $$("#content [data-tpl]").forEach(b => b.addEventListener("click", () => applyTpl(+b.dataset.tpl)));
+  const s3Pick = $("#s3ScenePick");
+  if (s3Pick) s3Pick.addEventListener("change", () => { if (s3Pick.value !== "") applyTpl(+s3Pick.value); });
   wireCmsTabs();
 };
 

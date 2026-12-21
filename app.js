@@ -62,6 +62,15 @@ const Voice = {
     };
     ["pointerdown", "keydown", "touchend"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
   },
+  /* Prosodi suara remaja wanita — DIPAKAI jalur web & jalur native (APK) */
+  prosody(txt) {
+    const isQ = /\?\s*$/.test(txt), isEx = /!\s*$/.test(txt);
+    const mo = this.mood || { rate: 0, pitch: 0 };
+    return {
+      rate: Math.min(1.4, Math.max(0.6, this.rate * (isQ ? 1.05 : txt.length > 150 ? 0.97 : 1.02) + (mo.rate || 0))),
+      pitch: Math.min(1.7, Math.max(0.5, 1.18 + (isQ ? 0.16 : isEx ? 0.10 : 0.01) + (mo.pitch || 0)))
+    };
+  },
   clean(t) {
     const base = (window.EdlynAI && window.EdlynAI.normalizeSpeech)
       ? window.EdlynAI.normalizeSpeech(t) : String(t || "");
@@ -92,7 +101,10 @@ const Voice = {
       };
       window.__edlynTtsEnd = finish;
       setTimeout(finish, Math.min(45000, 5000 + txt.length * 80)); /* jaga-jawa bila callback hilang */
-      try { window.EdlynTTS.speak(txt); } catch (e) { finish(); return false; }
+      /* rate & pitch dari prosodi (mood companion + pengaturan pengguna) ikut ke native */
+      const pr = this.prosody(txt);
+      try { window.EdlynTTS.speak(txt, pr.rate, pr.pitch); }
+      catch (e1) { try { window.EdlynTTS.speak(txt); } catch (e2) { finish(); return false; } }
       return true;
     }
     if (!this.ok) return false;
@@ -117,12 +129,10 @@ const Voice = {
         const u = new SpeechSynthesisUtterance(c);
         if (this._v) u.voice = this._v;
         u.lang = (this._v && /^id/i.test(this._v.lang || "") && this._v.lang) || "id-ID";
-        const isQ = /\?\s*$/.test(c), isEx = /!\s*$/.test(c);
-        /* Suara remaja wanita: nada dasar tinggi (muda), tempo sedikit mengalun (periang),
-           pertanyaan lebih tinggi lagi, kalimat panjang diperlambat agar ramah & jelas. */
-        const mo = this.mood || { rate: 0, pitch: 0 };
-        u.rate = Math.min(1.4, Math.max(0.6, this.rate * (isQ ? 1.05 : c.length > 150 ? 0.97 : 1.02) + (mo.rate || 0)));
-        u.pitch = Math.min(1.7, Math.max(0.5, 1.18 + (isQ ? 0.16 : isEx ? 0.10 : (i % 2 ? -0.05 : 0.06)) + (mo.pitch || 0)));
+        /* Suara remaja wanita — prosodi bersama (web & native) */
+        const pr = this.prosody(c);
+        u.rate = pr.rate;
+        u.pitch = pr.pitch;
         u.onend = () => { if (chain !== this._chain) return; setTimeout(next, i < chunks.length ? 70 : 0); };
         u.onerror = () => { if (chain !== this._chain) return; setTimeout(next, 50); };
         try { speechSynthesis.resume(); } catch (e) {}   /* Chrome: status paused macet */

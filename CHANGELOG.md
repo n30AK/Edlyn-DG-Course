@@ -2,6 +2,14 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.5.1] - 2026-12-21
+
+### Perbaikan suara/bahasa AI Companion (APK) + UI auto-adaptif semua layar
+- **Suara di APK**: jembatan `EdlynTTS` kini menerima **rate & pitch prosodi** dari JS (mood companion + pengaturan pengguna ikut berlaku — dulu terkunci1,03/1,16). Pemilihan voice Indonesia **utamakan wanita** (Google Bahasa Indonesia dkk., skor nama voice, offline dulu).
+- **Bahasa companion**: hasil Wikipedia hanya-Inggris kini dibungkus pembuka Indonesia (sumber "Wikipedia Inggris") — jawaban & ucapan tetap bahasa Indonesia.
+- **UI auto-adaptif**: audit otomatis **9 viewport ×5 halaman (360→1920, potret/landscape) =0 temuan** — anti grid-blowout (`minmax(0,1fr)`), funnel/tile menyusut di layar kecil, `viewport-fit=cover` + safe-area iOS (notch/home-indicator), FAB & toast menghormati safe-area.
+- e2e: GATE lengkap hijau (cms2 · admin75 · site21 · ui2 46 · license24 · music23 · voice · companion27 · parent17) + audit responsif0.
+
 ## [1.5.0] - 2026-12-21
 
 ### Simulasi3D: template banyak · Wizard AI · kontrol preview

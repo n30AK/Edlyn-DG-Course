@@ -390,10 +390,11 @@ window.EdlynAI = (function () {
     }
     return {
       text: text,
+      lang: lang,
       url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page,
       img: d.thumbnail && d.thumbnail.source,
       title: d.title,
-      source: (lang === "id" ? "Wikipedia Indonesia" : "Wikipedia EN") + " — " + d.title
+      source: (lang === "id" ? "Wikipedia Indonesia" : "Wikipedia Inggris") + " — " + d.title
     };
   }
   /* Agen Pencari: telusuri SEMUA sumber daring sampai dapat jawaban */
@@ -439,6 +440,11 @@ window.EdlynAI = (function () {
     if (cfg.endpoint) { try { out = await aiAsk(text, cfg); } catch (e) { lastErr = e; } }
     if (!out) { try { out = await wikiLookup(text); } catch (e) { lastErr = e; } }
     if (!out) return { pending: true, err: lastErr && lastErr.message };
+    /* Bahasa: bila hanya Wikipedia Inggris yang tersedia → bungkus dengan pembuka Indonesia
+       agar jawaban & suara companion tetap berbahasa Indonesia. */
+    if (out.lang === "en") {
+      out.text = "Berikut ringkasan otomatis yang berhasil Edlyn temukan (sumber terjemahan ringkas berbahasa Inggris): " + out.text;
+    }
     const rel = relatedTo(text);
     const relLine = rel.length ? "\n\n🔗 Materi terkait:\n" + rel.map(r => "• " + r.label).join("\n") : "";
     const srcLine = "\n\n🌐 Sumber: " + out.source + " — ditemukan otomatis oleh Agen Pencari saat daring; disimpan ke memori lokal Edlyn, jadi pertanyaan lanjutan akan langsung saya jawab dari memori ini tanpa mencari ulang.";

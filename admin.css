@@ -55,11 +55,12 @@ a{cursor:pointer}
 
 /* ===== KOMPONEN ===== */
 .grid{display:grid;gap:16px}
-.g4{grid-template-columns:repeat(4,1fr)}
-.g3{grid-template-columns:repeat(3,1fr)}
-.g2{grid-template-columns:repeat(2,1fr)}
-@media (max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.grid>*{min-width:0}   /* anti grid blowout — anak tak memaksa kolom melebar */
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;overflow-wrap:break-word}
 .card h3{font-size:14px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
 .card .sub{color:var(--mut);font-size:12px;margin-bottom:12px}
 .kpi{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden}
@@ -95,7 +96,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .agent-card .a-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
 .agent-card b{font-size:13.5px}
 .agent-card p{color:var(--mut);font-size:12px;line-height:1.6}
-.mod-tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 17px;display:flex;gap:13px;align-items:center}
+.mod-tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 17px;display:flex;gap:13px;align-items:center;min-width:0}
+.mod-tile b,.mod-tile small{min-width:0;overflow-wrap:anywhere}
 .mod-tile .m-ico{font-size:24px}
 .mod-tile b{font-size:13.5px;display:block}
 .mod-tile small{color:var(--mut);font-size:11.5px}
@@ -139,7 +141,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .sec-cap + .sub{margin-top:0}
 
 /* ===== LISENSI: TIER CARDS ===== */
-.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
+.tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
 @media (max-width:1100px){.tier-grid{grid-template-columns:1fr}}
 .tier-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative;display:flex;flex-direction:column;gap:10px}
 .tier-card.feat{border-color:#ffd76e77;box-shadow:0 0 0 1px #ffd76e33,0 18px40px #0005}
@@ -190,12 +192,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .audit-item b{color:#9db4e8}
 .funnel{display:flex;flex-direction:column;gap:10px}
 .fn-row{display:flex;align-items:center;gap:12px}
-.fn-lab{width:170px;font-size:12.5px;color:#c6d3ee;font-weight:700}
-.fn-bar{flex:1;height:26px;background:#0a1120;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fn-lab{width:170px;flex:0 1 auto;min-width:64px;font-size:12.5px;color:#c6d3ee;font-weight:700}
+.fn-bar{flex:1 1 auto;min-width:48px;height:26px;background:#0a1120;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .fn-bar i{display:block;height:100%;background:linear-gradient(90deg,#4f8cff,#7c3aed);font-size:11.5px;font-weight:800;color:#fff;padding-left:9px;line-height:26px;white-space:nowrap}
 .fn-bar.g i{background:linear-gradient(90deg,#22c55e,#84cc16)}
 .fn-bar.y i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
-.fn-val{width:110px;text-align:right;font-weight:900;font-size:13.5px;font-variant-numeric:tabular-nums}
+.fn-val{flex:none;width:110px;text-align:right;font-weight:900;font-size:13.5px;font-variant-numeric:tabular-nums}
 
 /* ===== PRICING LAB ===== */
 .lab-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
@@ -220,7 +222,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
   .main{margin-left:0}
   .tb-menu{display:block}
   .tb-chip:not(.tb-env){display:none}
-  .g2,.g3,.g4{grid-template-columns:1fr}
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}
   .content{padding:16px 14px 50px}
 }
 
@@ -272,3 +274,11 @@ tr.lic-flash > td{animation:licFlash1.6s ease}
 .ai-wiz:hover{background:linear-gradient(135deg,#ebe2ff,#dde9ff)}
 .s3player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .s3player .btn-ghost.on{background:#e8f1ff!important;border-color:#4f8cff!important;color:#2f6fe0!important}
+
+/* ── Adaptif layar kecil: funnel & tabel ikut menyusut ── */
+@media (max-width:480px){
+  .fn-lab{width:auto;min-width:56px}
+  .fn-val{width:auto;min-width:58px}
+  .card{padding:14px 13px}
+  .content{padding:14px 12px 50px}
+}

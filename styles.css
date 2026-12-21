@@ -184,10 +184,10 @@ input,select{font-family:inherit}
 .stat-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad)}
 
 /* ---------- Panels / layout ---------- */
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
 .panel{
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;
-  box-shadow:var(--shadow-sm);margin-top:18px
+  box-shadow:var(--shadow-sm);margin-top:18px;min-width:0
 }
 .two-col .panel{margin-top:0}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -1080,4 +1080,15 @@ body.modal-open{overflow:hidden}
   .rank-list li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .views{overflow-x:clip}       /* jaring pengaman: tanpa scroll horizontal */
   .section-sub{max-width:100%}
+}
+
+/* ── Adaptif lintas perangkat: safe-area iOS (notch/home-indicator) + anti-blowout ── */
+.chat-fab{bottom:calc(26px + env(safe-area-inset-bottom,0px));right:calc(26px + env(safe-area-inset-right,0px))}
+@media (max-width:720px){
+  .chat-fab{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .chat-dock{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .toast{left:calc(14px + env(safe-area-inset-left,0px));right:calc(14px + env(safe-area-inset-right,0px))}
+}
+@supports(padding:max(0px)){
+  .topbar,.hero{padding-left:max(var(--pad-l,18px),env(safe-area-inset-left));padding-right:max(var(--pad-r,18px),env(safe-area-inset-right))}
 }

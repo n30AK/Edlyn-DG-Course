@@ -2302,6 +2302,34 @@ function licTmpl() {
   const nama = ($("#licNama") && $("#licNama").value || "").trim();
   return `Halo${nama ? " " + nama : ""}! 👋\n\nBerikut kunci lisensi Edlyn DG Course untuk Anda:\n\n🔑 *${l.id}*\n📦 Paket: ${meta.ico} ${meta.n}\n📅 Berlaku s/d ${l.berlaku || "-"}\n\nCara aktivasi:\n1. Buka aplikasi Edlyn DG Course\n2. Masukkan kunci ini di kolom aktivasi saat aplikasi dibuka\n3. Selesai — aplikasi langsung siap dipakai\n\nPertanyaan? Balas pesan ini saja. Terima kasih! 🙏\n— Tim Edlyn DG Course`;
 }
+/* ── Otoritas lisensi di Supabase (server) — kunci + perangkat ── */
+async function sbUpsertLic(rows) {
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
+    const r = await fetch(SB_URL + "/rest/v1/licenses", {
+      method: "POST", signal: ctl.signal,
+      headers: Object.assign({}, sbHeaders, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify(rows)
+    });
+    clearTimeout(to);
+    return r.ok;
+  } catch (e) { return false; }
+}
+async function sbSyncAllLic() {          /* sinkron SEMUA kunci lokal → server (saat modul Lisensi dibuka) */
+  try {
+    const rows = getLic().map(l => ({ key: l.id, tier: l.tier, status: l.status, pemilik: l.pemilik || "-", terbit: l.terbit, berlaku: l.berlaku }));
+    if (rows.length) await sbUpsertLic(rows);
+  } catch (e) {}
+}
+async function sbLoadDevices(key) {
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
+    const r = await fetch(SB_URL + "/rest/v1/lic_device?select=fp,nama,ip,akar,last_seen,status&key=eq." + encodeURIComponent(key) + "&order=last_seen.desc&limit=20", { headers: sbHeaders, signal: ctl.signal });
+    clearTimeout(to);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
 function openLicModal(id) {
   const l = getLic().find(x => x.id === id); if (!l) return;
   licModalKey = id;
@@ -2312,6 +2340,17 @@ function openLicModal(id) {
   $("#licWa").value = "";
   $("#licMsgErr").hidden = true;
   $("#licModal").hidden = false;
+  /* daftar perangkat dari server */
+  const devBox = $("#licDevs"), revBtn = $("#licRevokeDevs");
+  if (devBox) {
+    devBox.textContent = "memuat…";
+    sbLoadDevices(id).then(rows => {
+      if (!rows) { devBox.textContent = "— tidak terjangkau (offline) —"; if (revBtn) revBtn.hidden = true; return; }
+      if (!rows.length) { devBox.textContent = "Belum ada perangkat mengaktifkan kunci ini."; if (revBtn) revBtn.hidden = true; return; }
+      devBox.innerHTML = rows.map(d => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed #e4edf6"><span>📱 ${esc((d.nama || "-").slice(0, 44))}<br><small>${esc(d.ip || "-")} · ${esc(d.akar || "-")}</small></span><small>${esc(String(d.last_seen || "").slice(0, 16).replace("T", " "))}</small></div>`).join("");
+      if (revBtn) { revBtn.hidden = false; revBtn.dataset.key = id; }
+    });
+  }
 }
 function licFlashRow(id) {
   const row = [...document.querySelectorAll("#content .tbl .key")].find(k => k.textContent.trim() === id);
@@ -2320,6 +2359,19 @@ function licFlashRow(id) {
 /* wiring sekali (elemen statis di admin.html) */
 (function initLicModal() {
   const close = () => { $("#licModal").hidden = true; };
+  $("#licRevokeDevs").addEventListener("click", async () => {
+    const key = $("#licRevokeDevs").dataset.key; if (!key) return;
+    if (!confirm("Cabut SEMUA perangkat pada kunci " + key + "? Semua device wajib aktivasi ulang.")) return;
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(SB_URL + "/rest/v1/lic_device?key=eq." + encodeURIComponent(key), {
+        method: "DELETE", headers: sbHeaders, signal: ctl.signal
+      });
+      clearTimeout(to);
+      if (r.ok) { toast("⛔ Semua perangkat dicabut — wajib aktivasi ulang"); logAudit("⛔", "Perangkat kunci " + key + " dicabut"); $("#licDevs").textContent = "Semua perangkat dicabut."; $("#licRevokeDevs").hidden = true; }
+      else toast("⚠ Gagal mencabut (server)");
+    } catch (e) { toast("⚠ Offline — cabut perangkat butuh internet"); }
+  });
   $("#licModalX").addEventListener("click", close);
   $("#licModalDone").addEventListener("click", () => { close(); licFlashRow(licModalKey); });
   $("#licCopy").addEventListener("click", async () => {
@@ -2358,6 +2410,7 @@ function licFlashRow(id) {
 function licWaTextSafe() { try { return licTmpl(); } catch (e) { return "Kunci lisensi Edlyn DG Course: " + licModalKey; } }
 
 RENDER.license = function () {
+  sbSyncAllLic();                               /* latar: semua kunci lokal dikenal server */
   const P = getPricing(), lic = getLic();
   const cnt = t => lic.filter(l => l.tier === t && (l.status === "aktif" || l.status === "trial")).length;
   const tierCard = t => {
@@ -2459,7 +2512,7 @@ RENDER.license = function () {
     toast("Harga tersimpan ✓"); RENDER.license();
   }));
   /* Penerbitan kunci terpusat: simpan → verifikasi baca-ulang → modal (anti-hilang) */
-  function issueKey(t, days, status, label) {
+  async function issueKey(t, days, status, label) {
     try {
       const id = genKey(t);
       const lic2 = getLic();
@@ -2476,7 +2529,10 @@ RENDER.license = function () {
       licFilter = "Semua";                       /* kunci baru SELALU tampil di tabel */
       logAudit("🎫", `Kunci ${id} (${label || TIER_META[t].n + " · " + days + " hari"}) dibuat`);
       updateLicChip(); RENDER.license();
-      openLicModal(id);                          /* modal: salin / simpan / kirim WA */
+      openLicModal(id);                          /* modal: salin / simpan / kirim WA (langsung, tanpa tunggu jaringan) */
+      /* daftarkan ke server (latar) — WAJIB sebelum siswa mengaktifkan kunci ini */
+      const okSb = await sbUpsertLic([{ key: id, tier: t, status, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10) }]);
+      if (!okSb) toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
     } catch (e) {
       toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
     }

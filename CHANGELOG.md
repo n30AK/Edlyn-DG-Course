@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.0] - 2026-12-21
+
+### 🔒 Keamanan Lisensi Tingkat Tinggi — anti-pakai-ulang, anti-cloning, ikatan perangkat
+- **Ikatan perangkat** — aktivasi diikat ke sidik jari device (`EdlynDevice.fp`): APK memakai **SSAID Android** (tahan hapus localStorage), browser/Windows memakai atribut deterministik. Kunci pindah perangkat → ditolak.
+- **Tanda tangan lokal** — `sig = hash(key+fp)`; sunting localStorage lisensi terdeteksi → gerbang terbuka kembali.
+- **Otoritas server (Supabase `licenses` + `lic_device`)** — saat daring: kunci wajib terdaftar (**bunuh kunci hasil generate offline/palsu**), status aktif, **batas perangkat BSC1 · PRO2 · ENT10**. Aktivasi mencatat nama device, **IP**, sidik jari, penanda root/emulator.
+- **Admin**: daftar perangkat per kunci di modal lisensi + tombol **⛔ Cabut Semua Perangkat**; setiap kunci yang dibuat otomatis disinkronkan ke server.
+- **Anti-cloning APK**: `MainActivity` memverifikasi **SHA-256 sertifikat tanda tangan** terhadap kunci resmi — APK hasil repack/re-sign **ditolak total** (layar "Aplikasi Tidak Resmi").
+- **Mode luring tetap hidup** (janji offline-first): tanpa internet aktivasi jalan; penolakan server hanya berlaku bila daring (dengan retry anti-race).
+- e2e license **32/32** (8 tes keamanan baru: binding · tamper · pindah device · rekaman lama · kunci tak terdaftar · batas device · dicabut) + GATE lengkap hijau.
+
 ## [1.5.1] - 2026-12-21
 
 ### Perbaikan suara/bahasa AI Companion (APK) + UI auto-adaptif semua layar

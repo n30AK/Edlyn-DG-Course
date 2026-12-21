@@ -2315,6 +2315,7 @@ async function sbUpsertLic(rows) {
     return r.ok;
   } catch (e) { return false; }
 }
+window.addEventListener("online", () => { try { sbSyncAllLic(); } catch (e) {} });   /* jaringan pulih → sinkron kunci */
 async function sbSyncAllLic() {          /* sinkron SEMUA kunci lokal → server (saat modul Lisensi dibuka) */
   try {
     const rows = getLic().map(l => ({ key: l.id, tier: l.tier, status: l.status, pemilik: l.pemilik || "-", terbit: l.terbit, berlaku: l.berlaku }));
@@ -2459,6 +2460,12 @@ RENDER.license = function () {
       <tbody>${MATRIX.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="${c === "yes" ? "yes" : c === "no" ? "no" : "lim"}">${c === "yes" ? "✓" : c === "no" ? "✕" : c}</td>`).join("")}</tr>`).join("")}</tbody>
     </table>
   </div>
+  <div class="sec-cap">📥 Permintaan Lisensi via WhatsApp</div>
+  <div class="card">
+    <div class="sub" id="reqSub">Memuat permintaan…</div>
+    <div id="reqList"></div>
+    <div class="hint">Permintaan masuk otomatis saat calon pelanggan menekan <b>💬 Minta Lisensi</b> di aplikasi — proses langsung dari sini: pilih paket → 🎫 Buat Kunci (sinkron server + modal WA siap kirim).</div>
+  </div>
   <div class="sec-cap">Kunci Lisensi</div>
   <div class="card">
     <div class="toolbar">
@@ -2467,6 +2474,7 @@ RENDER.license = function () {
       </div>
       <span class="spacer"></span>
       <span class="sub" style="margin:0">${list.length} kunci ditampilkan</span>
+      <span class="sub" id="sbChip" style="margin:0">🌐 server: …</span>
     </div>
     <table class="tbl">
       <thead><tr><th>KUNCI</th><th>TIER</th><th>PEMILIK</th><th>TERBIT</th><th>BERLAKU S/D</th><th>STATUS</th><th></th></tr></thead>
@@ -2533,6 +2541,7 @@ RENDER.license = function () {
       /* daftarkan ke server (latar) — WAJIB sebelum siswa mengaktifkan kunci ini */
       const okSb = await sbUpsertLic([{ key: id, tier: t, status, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10) }]);
       if (!okSb) toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
+      return id;
     } catch (e) {
       toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
     }
@@ -2572,6 +2581,88 @@ RENDER.license = function () {
     $("#labArpu").textContent = fmtIDR(m / Math.max(1, proU + Math.max(1, lem)));
   };
   ["labUsers", "labConv", "labEnt"].forEach(id => { const el = $("#" + id); if (el) el.addEventListener("input", labUpdate); });
+
+  /* ── Antrean permintaan lisensi via WhatsApp ── */
+  async function reqPatch(id, body) {
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
+      await fetch(SB_URL + "/rest/v1/lic_request?id=eq." + id, {
+        method: "PATCH", signal: ctl.signal,
+        headers: Object.assign({}, sbHeaders, { Prefer: "return=minimal" }),
+        body: JSON.stringify(body)
+      });
+      clearTimeout(to);
+    } catch (e) {}
+  }
+  async function loadRequests() {
+    const list = $("#reqList"), sub = $("#reqSub");
+    if (!list || !sub) return;
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(SB_URL + "/rest/v1/lic_request?select=id,teks,perangkat,kunci,status,dibuat&order=dibuat.desc&limit=25", { headers: sbHeaders, signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error("http " + r.status);
+      const rows = await r.json();
+      if (!rows.length) { sub.textContent = "Belum ada permintaan — permintaan dari aplikasi (tombol \u{1F4AC} Minta Lisensi) akan otomatis muncul di sini."; list.innerHTML = ""; return; }
+      const menunggu = rows.filter(x => x.status === "menunggu").length;
+      sub.textContent = menunggu + " menunggu diproses · total " + rows.length + " permintaan";
+      list.innerHTML = rows.map(x => `
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px dashed #e4edf6">
+          <span style="flex:1;min-width:230px"><b>${esc(String(x.teks || "-").slice(0, 100))}</b><br><small style="color:#64748f">${esc(String(x.dibuat || "").slice(0, 16).replace("T", " "))} · \u{1F4F1} ${esc(String(x.perangkat || "-").slice(0, 46))}${x.kunci ? " · \u{1F3AB} <b>" + esc(x.kunci) + "</b>" : ""}</small></span>
+          <span class="badge ${x.status === "menunggu" ? "b-wait" : x.status === "terkirim" ? "b-ok" : x.status === "batal" ? "b-wait" : "b-run"}">${esc(x.status)}</span>
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            ${(x.status === "menunggu" || x.status === "diproses") ? `
+              <select data-reqtier="${x.id}" style="padding:6px 8px;border-radius:8px;border:1px solid #e4edf6;font-size:12px">
+                <option value="pro">\u2B50 PRO14 hari</option>
+                <option value="basic">\u{1F331} Basic1 tahun</option>
+                <option value="enterprise">\u{1F3DB}\uFE0F Enterprise1 tahun</option>
+              </select>
+              <button class="btn-primary btn-sm" data-reqmake="${x.id}">\u{1F3AB} Buat Kunci</button>
+              ${x.kunci ? `<button class="btn-ghost btn-sm" data-reqsent="${x.id}">\u2713 Terkirim</button>` : ""}
+            ` : ""}
+            <button class="btn-ghost btn-sm" data-reqdrop="${x.id}" title="Tutup permintaan">×</button>
+          </span>
+        </div>`).join("");
+      $$("#content [data-reqmake]").forEach(b => b.addEventListener("click", async () => {
+        const rid = b.dataset.reqmake;
+        const sel = $(`#content [data-reqtier="${rid}"]`);
+        const tier = sel ? sel.value : "pro";
+        const days = tier === "basic" ? 365 : tier === "pro" ? 14 : 365;
+        const st = tier === "basic" ? "aktif" : "trial";
+        const baru = await issueKey(tier, days, st, "Permintaan WA #" + rid);
+        await reqPatch(rid, { status: "diproses", kunci: baru || null });
+        toast("Kunci dibuat & permintaan ditandai diproses ✓");
+        loadRequests();
+      }));
+      $$("#content [data-reqsent]").forEach(b => b.addEventListener("click", async () => {
+        await reqPatch(b.dataset.reqsent, { status: "terkirim" });
+        toast("Ditandai terkirim ✓"); loadRequests();
+      }));
+      $$("#content [data-reqdrop]").forEach(b => b.addEventListener("click", async () => {
+        await reqPatch(b.dataset.reqdrop, { status: "batal" });
+        loadRequests();
+      }));
+    } catch (e) {
+      sub.textContent = "⚠ Permintaan tidak terjangkau (offline) — coba lagi saat daring.";
+    }
+  }
+  loadRequests();
+
+  /* ── Chip status sinkron kunci ↔ server ── */
+  (async function syncChip() {
+    const chip = $("#sbChip"); if (!chip) return;
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
+      const r = await fetch(SB_URL + "/rest/v1/licenses?select=key", { headers: sbHeaders, signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error();
+      const server = new Set((await r.json()).map(x => x.key));
+      const lokal = getLic().map(l => l.id);
+      const synced = lokal.filter(k => server.has(k)).length;
+      chip.textContent = "\u{1F310} server: " + synced + "/" + lokal.length + " kunci tersinkron";
+      chip.style.color = synced === lokal.length ? "#16a34a" : "#d97706";
+    } catch (e) { chip.textContent = "\u{1F310} server: offline"; chip.style.color = "#64748f"; }
+  })();
 };
 
 /* ================= ENTERPRISE SYSTEM MANAGEMENT ================= */

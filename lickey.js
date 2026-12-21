@@ -118,7 +118,7 @@
         k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key,status,berlaku&key=eq." + encodeURIComponent(rec.key));
       }
       if (k.rows) {                                   /* null = jaringan/table tak terjangkau → mode luring */
-        if (!k.rows.length) return rejectGate("Kunci tidak terdaftar di server — kemungkinan palsu atau sudah dihapus. Hubungi pengembang.");
+        if (!k.rows.length) return rejectGate("Kunci belum terdaftar di server. Jika baru dibuat: buka dashboard admin → menu Lisensi (sinkron otomatis), lalu tekan Aktivasi lagi.");
         const st = k.rows[0].status;
         if (st === "cabut") return rejectGate("Kunci ini DICABUT oleh pengembang.");
         if (st === "kedaluwarsa") return rejectGate("Kunci ini KEDALUWARSA — perpanjang via WhatsApp pengembang.");
@@ -187,6 +187,25 @@
     btn.addEventListener("click", tryAktivasi);
     inp.addEventListener("keydown", e => { if (e.key === "Enter") tryAktivasi(); });
     inp.addEventListener("input", () => { err.hidden = true; });
+
+    /* 💬 Tombol WA → permintaan otomatis tercatat di dashboard admin (tanpa menghalangi WA terbuka) */
+    const wa = document.querySelector(".lic-wa");
+    if (wa && !wa._edlynReq) {
+      wa._edlynReq = true;
+      wa.addEventListener("click", () => {
+        try {
+          const inf = (window.EdlynDevice && EdlynDevice.info) ? EdlynDevice.info() : { nama: (navigator.platform || "perangkat") };
+          fetch(SB_URL + "/rest/v1/lic_request", {
+            method: "POST",
+            headers: Object.assign({}, sbH, { Prefer: "return=minimal" }),
+            body: JSON.stringify([{
+              teks: "Minta lisensi dari aplikasi · " + new Date().toLocaleString("id-ID"),
+              perangkat: String(inf.nama || "-").slice(0, 90)
+            }])
+          }).catch(() => {});
+        } catch (e) {}
+      });
+    }
 
     /* ── verifikasi penyimpanan saat aplikasi dibuka (sync cepat, latar menyusul) ── */
     const a = get();

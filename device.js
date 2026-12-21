@@ -23,6 +23,9 @@
 
   function parts() {
     const hw = window.EdlynHW || null;
+    /* Di APK: cukup SSAID + model — stabil walau resolusi/monitor berubah.
+       Di browser: atribut lengkap (tanpa SSAID). */
+    if (hw && hw.id && String(hw.id())) return "ANDROID|" + String(hw.id()) + "|" + String(hw.model ? hw.model() : "");
     const p = [
       hw && hw.id ? String(hw.id()) : "",                 /* SSAID Android — inti binding */
       hw && hw.model ? String(hw.model()) : "",

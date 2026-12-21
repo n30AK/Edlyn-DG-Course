@@ -125,3 +125,29 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Ditambahkan
 - Aplikasi siswa (bank soal, tryout, e-book, AI companion, wali), Konsol Enterprise (PIN `edlyn2026`), app orang tua PWA + APK v1.0, lisensi3 tier, landing + autentikasi.
+
+## v1.7.0 — Alur Lisensi Dipermudah: Permintaan WA Terintegrasi + Sinkron Server Otomatis (2026-12-21)
+
+### Masalah yang dijawab (laporan pengguna)
+1. **Permintaan lisensi via WA tidak terintegrasi ke dashboard** — sekarang otomatis: saat calon pelanggan menekan
+   💬 Minta Lisensi di aplikasi, permintaan masuk ke **antrean 📥 Permintaan Lisensi via WhatsApp** di dashboard admin
+   (tabel `lic_request`) — lengkap dengan perangkat & waktu.
+2. **Kunci buatan admin tidak berfungsi di APK** — tiga akar ditemukan & ditambal:
+   a. kunci belum tersinkron ke server (admin offline/lama) → sekarang **sinkron otomatis** setiap menu Lisensi dibuka +
+      chip status `🌐 server: X/Y tersinkron` + auto-sync saat kembali daring;
+   b. pesan error tidak menjelaskan cara memperbaiki → kini: *"Kunci belum terdaftar di server — buka dashboard admin →
+      menu Lisensi (sinkron), lalu tekan Aktivasi lagi"*;
+   c. kursi perangkat habis akibat uji → admin punya daftar device per kunci + **Cabut** per perangkat.
+
+### Baru
+- **Antrean permintaan** (`lic_request`): status menunggu → diproses → terkirim/batal; seklik **🎫 Buat Kunci**
+  (pilih paket → key dibuat + terdaftar di server + modal WA siap kirim).
+- **Chip sinkron** di toolbar kunci + listener `online` → `sbSyncAllLic()`.
+- **Stabilitas sidik jari APK**: di perangkat Android fp = **SSAID + model saja** (tahan perubahan layar/monitor);
+  browser tetap atribut lengkap.
+- Tombol WA di gerbang kini **mencatat permintaan** (fire-and-forget) tanpa menghalangi WhatsApp terbuka.
+
+### Uji
+- e2e_license **35/35** (+3: permintaan muncul di admin, buat-kunci dari antrean, tandai terkirim).
+- GATE serial penuh: site 21 · ui2 46 · music 23 · voice ✓ · companion 27 · parent 17 · cms2 ✓ ·
+  regen ✓ · track ✓ · **admin 75** · **license 35** · audit responsif **0 temuan**.

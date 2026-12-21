@@ -2236,6 +2236,20 @@ RENDER.license = function () {
   $("#content").innerHTML = `
   <div class="sec-cap">Struktur Lisensi — Tiga Level</div>
   <div class="tier-grid">${["basic", "pro", "enterprise"].map(tierCard).join("")}</div>
+  <div class="sec-cap">🎟️ Generator Uji Coba — Trial14 Hari</div>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
+      <div style="flex:1;min-width:280px">
+        <h3>Trial14 Hari — siap kirim ke calon pelanggan</h3>
+        <div class="sub">Format & checksum sama dengan kunci biasa (<code>EDLYN-…-XXXX-XXXX</code>) sehingga langsung membuka aplikasi siswa. Status <b>TRIAL</b>, berlaku tepat14 hari, muncul di tab Trial — lalu habis otomatis.</div>
+      </div>
+      <div class="toolbar" style="margin:0">
+        <button class="btn-primary" data-gentr="pro">🎟️ Buat Trial PRO14 Hari</button>
+        <button class="btn-ghost" data-gentr="enterprise">🏛️ Buat Trial ENTERPRISE14 Hari</button>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:10px">Pemakaian: klik → kunci tampil di modal (Salin / Simpan nama pelanggan / 💬 Kirim via WhatsApp). Pelanggan tinggal tempel kunci di aplikasi.</div>
+  </div>
   <div class="sec-cap">Matriks Hak Akses</div>
   <div class="card" style="padding:0;overflow:auto">
     <table class="matrix">
@@ -2295,14 +2309,15 @@ RENDER.license = function () {
     logAudit("💰", `Harga ${TIER_META[t].n} diubah menjadi ${fmtIDR(v)}${t === "basic" ? "" : "/bln"}`);
     toast("Harga tersimpan ✓"); RENDER.license();
   }));
-  $$("#content [data-gentier]").forEach(b => b.addEventListener("click", () => {
+  /* Penerbitan kunci terpusat: simpan → verifikasi baca-ulang → modal (anti-hilang) */
+  function issueKey(t, days, status, label) {
     try {
-      const t = b.dataset.gentier, id = genKey(t);
+      const id = genKey(t);
       const lic2 = getLic();
       if (!Array.isArray(lic2)) throw new Error("data lisensi rusak — muat ulang halaman");
       const today = dayStr();
-      const exp = new Date(); exp.setDate(exp.getDate() + (t === "pro" ? 30 : 365));
-      lic2.unshift({ id, tier: t, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10), status: t === "basic" ? "aktif" : "trial" });
+      const exp = new Date(); exp.setDate(exp.getDate() + days);
+      lic2.unshift({ id, tier: t, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10), status });
       const saved = LS.set(K.lic, lic2);
       const back = getLic();
       if (!saved || !Array.isArray(back) || !back.some(x => x.id === id)) {
@@ -2310,12 +2325,22 @@ RENDER.license = function () {
         return;
       }
       licFilter = "Semua";                       /* kunci baru SELALU tampil di tabel */
-      logAudit("🎫", `Kunci ${id} (${TIER_META[t].n}) dibuat`);
+      logAudit("🎫", `Kunci ${id} (${label || TIER_META[t].n + " · " + days + " hari"}) dibuat`);
       updateLicChip(); RENDER.license();
       openLicModal(id);                          /* modal: salin / simpan / kirim WA */
     } catch (e) {
       toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
     }
+  }
+  $$("#content [data-gentier]").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.gentier;
+    if (t === "basic") issueKey(t, 365, "aktif");
+    else if (t === "pro") issueKey(t, 14, "trial", "Trial Pro14 hari");   /* sesuai klaim "Uji coba Pro14 hari" */
+    else issueKey(t, 365, "trial");
+  }));
+  $$("#content [data-gentr]").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.gentr;   /* generator trial eksplisit:14 hari, status trial */
+    issueKey(t, 14, "trial", "TRIAL14 " + TIER_META[t].n);
   }));
   $$("#content [data-liccopy]").forEach(b => b.addEventListener("click", async () => {
     const id = b.dataset.liccopy;

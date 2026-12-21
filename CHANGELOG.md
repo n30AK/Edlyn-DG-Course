@@ -2,6 +2,15 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.4.1] - 2026-12-20
+
+### Generator Lisensi Trial14 Hari (Lisensi & Langganan)
+- Kartu baru **🎟️ Generator Uji Coba — Trial14 Hari** di menu Lisensi & Langganan: tombol **Buat Trial PRO14 Hari** & **Trial ENTERPRISE14 Hari**.
+- Kunci `EDLYN-PRO/ENT-XXXX-XXXX` (format & checksum sama → langsung membuka aplikasi), status **TRIAL**, **berlaku tepat14 hari**, muncul di tab Trial, modal salin/simpan/kirim-WA ikut aktif.
+- Tombol **Buat Kunci PRO** kini juga menghasilkan trial **14 hari** (selaras klaim "Uji coba Pro14 hari"); Basic tetap aktif1 tahun, Enterprise tetap1 tahun.
+- Penerbitan kunci dipusatkan di `issueKey` (simpan → verifikasi baca-ulang → modal, anti-hilang).
+- e2e: license **24/24** (7 assert trial baru) · admin **75/75**.
+
 ## [1.4.0] - 2026-12-19
 
 ### CMS diperkaya + E-Book PDF multi-agen + Simulasi3D siap embed

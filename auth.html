@@ -148,7 +148,18 @@ const USERS_KEY = "edlyn_reg_users", SESS_KEY = "edlyn_web_sess";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const getUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch (e) { return []; } };
 const saveUsers = u => localStorage.setItem(USERS_KEY, JSON.stringify(u));
-const hash = p => btoa("ed::" + p); /* obrolan demo-grade — produksi: bcrypt/OTP */
+/* Password: salted SHA-256 (s2$salt$hash) — legacy btoa("ed::") tetap diterima
+   lalu otomatis dinaikkan ke format baru saat login berhasil. */
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+async function sha256Hex(s) { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return hex(buf); }
+const randSalt = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return hex(a); };
+async function hashPw(p) { const salt = randSalt(); return "s2$" + salt + "$" + await sha256Hex(salt + ":" + p); }
+async function verifyPw(p, stored) {
+  if (!stored) return false;
+  stored = String(stored);
+  if (stored.startsWith("s2$")) { const parts = stored.split("$"); return parts.length === 3 && (await sha256Hex(parts[1] + ":" + p)) === parts[2]; }
+  try { return btoa("ed::" + p) === stored; } catch (e) { return false; }
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 /* —— Supabase: pendaftar tersimpan di cloud agar admin memantau lintas perangkat (pilot) —— */
@@ -173,7 +184,7 @@ function err(id, msg) { const el = $("#" + id); el.textContent = msg; el.classLi
 function clearErrs() { $$(".err,.ok").forEach(e => e.classList.remove("show")); }
 
 /* DAFTAR */
-$("#v-daftar").addEventListener("submit", e => {
+$("#v-daftar").addEventListener("submit", async e => {
   e.preventDefault(); clearErrs();
   const nama = $("#dNama").value.trim(), email = $("#dEmail").value.trim().toLowerCase();
   const pass = $("#dPass").value, pass2 = $("#dPass2").value;
@@ -183,9 +194,10 @@ $("#v-daftar").addEventListener("submit", e => {
   if (pass !== pass2) return err("errD", "Password tidak sama.");
   const users = getUsers();
   if (users.find(u => u.email === email)) return err("errD", "Email sudah terdaftar — silakan masuk.");
-  users.push({ nama, email, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass: hash(pass), terdaftar: today(), last: today(), status: "aktif", trial: today() });
+  const ph = await hashPw(pass);
+  users.push({ nama, email, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass: ph, terdaftar: today(), last: today(), status: "aktif", trial: today() });
   saveUsers(users);
-  sbPush({ email, nama, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass_hash: hash(pass), terdaftar: today(), last: today(), status: "aktif", trial: today(), source: "website" });
+  sbPush({ email, nama, kelas: $("#dKelas").value, jalur: $("#dJalur").value, pass_hash: ph, terdaftar: today(), last: today(), status: "aktif", trial: today(), source: "website" });
   localStorage.setItem(SESS_KEY, JSON.stringify({ email, nama }));
   try { localStorage.setItem("edlyn_name_v1", JSON.stringify(nama.split(" ")[0])); } catch (e2) {}
   $("#okD").textContent = "Akun dibuat! Mengalihkan ke aplikasi…"; $("#okD").classList.add("show");
@@ -200,12 +212,15 @@ $("#v-masuk").addEventListener("submit", async e => {
   let u = users.find(x => x.email === email);
   if (!u) {
     const r = await sbLogin(email); /* login lintas perangkat via Supabase */
-    if (r && r.pass_hash === hash(pass)) {
+    if (r && await verifyPw(pass, r.pass_hash)) {
+      if (!String(r.pass_hash || "").startsWith("s2$")) sbPush({ email, pass_hash: await hashPw(pass) });   /* naikkan legacy */
       u = { nama: r.nama, email: r.email, kelas: r.kelas, jalur: r.jalur, pass: r.pass_hash, terdaftar: r.terdaftar, last: today(), status: r.status || "aktif", trial: r.trial };
+      if (!String(u.pass || "").startsWith("s2$")) u.pass = await hashPw(pass);
       users.push(u); saveUsers(users);
     } else if (r) { return err("errM", "Password salah."); }
     else { return err("errM", "Email belum terdaftar."); }
-  } else if (u.pass !== hash(pass)) { return err("errM", "Password salah."); }
+  } else if (!(await verifyPw(pass, u.pass))) { return err("errM", "Password salah."); }
+  else if (!String(u.pass || "").startsWith("s2$")) { u.pass = await hashPw(pass); saveUsers(users); }   /* naikkan legacy */
   u.last = today(); saveUsers(users);
   sbTouch(email);
   localStorage.setItem(SESS_KEY, JSON.stringify({ email, nama: u.nama }));
@@ -214,7 +229,7 @@ $("#v-masuk").addEventListener("submit", async e => {
 });
 
 /* LUPA */
-$("#v-lupa").addEventListener("submit", e => {
+$("#v-lupa").addEventListener("submit", async e => {
   e.preventDefault(); clearErrs();
   const email = $("#lEmail").value.trim().toLowerCase(), nama = $("#lNama").value.trim();
   const pass = $("#lPass").value;
@@ -222,7 +237,7 @@ $("#v-lupa").addEventListener("submit", e => {
   const u = users.find(x => x.email === email && x.nama.toLowerCase() === nama.toLowerCase());
   if (!u) return err("errL", "Email + nama tidak cocok dengan data pendaftaran.");
   if (pass.length < 6) return err("errL", "Password baru minimal 6 karakter.");
-  u.pass = hash(pass); u.last = today(); saveUsers(users);
+  u.pass = await hashPw(pass); u.last = today(); saveUsers(users);
   $("#okL").textContent = "Password baru tersimpan ✓ — silakan masuk."; $("#okL").classList.add("show");
   setTimeout(() => show("masuk"), 1200);
 });

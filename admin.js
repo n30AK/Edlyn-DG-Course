@@ -314,6 +314,13 @@ RENDER.overview = function () {
 
 /* ================= SUPABASE (pantau pendaftar lintas perangkat) ================= */
 const SB_URL = "https://qqznhuykohbcstbwhdof.supabase.co", SB_KEY = "sb_publishable_0x3H6nc2yI5Rjdcnho6BHA_rIhOPpOq";
+const ADMIN_SECRET = "9ec0601cae6b6b3f039979fe0addb6053dd75a04674f98c7dcc625b8272bc750";   /* rahasia operasi lisensi (server: bcrypt) */
+const shaHex = async s => {
+  try {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return null; }
+};
 const sbHeaders = { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
 async function sbFetch() {
   try {
@@ -2304,15 +2311,23 @@ function licTmpl() {
 }
 /* ── Otoritas lisensi di Supabase (server) — kunci + perangkat ── */
 async function sbUpsertLic(rows) {
+  /* tulis lisensi hanya lewat RPC ber-rahasia (anon tak punya hak INSERT) */
   try {
-    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
-    const r = await fetch(SB_URL + "/rest/v1/licenses", {
-      method: "POST", signal: ctl.signal,
-      headers: Object.assign({}, sbHeaders, { Prefer: "resolution=merge-duplicates,return=minimal" }),
-      body: JSON.stringify(rows)
-    });
-    clearTimeout(to);
-    return r.ok;
+    let ok = true;
+    for (const r of rows) {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
+      const res = await fetch(SB_URL + "/rest/v1/rpc/lic_admin", {
+        method: "POST", signal: ctl.signal, headers: sbHeaders,
+        body: JSON.stringify({
+          p_secret: ADMIN_SECRET, p_op: "issue", p_key: r.key,
+          p_tier: r.tier, p_status: r.status, p_pemilik: r.pemilik,
+          p_terbit: r.terbit, p_berlaku: r.berlaku
+        })
+      });
+      clearTimeout(to);
+      if (!res.ok) ok = false;
+    }
+    return ok;
   } catch (e) { return false; }
 }
 window.addEventListener("online", () => { try { sbSyncAllLic(); } catch (e) {} });   /* jaringan pulih → sinkron kunci */
@@ -2325,7 +2340,8 @@ async function sbSyncAllLic() {          /* sinkron SEMUA kunci lokal → server
 async function sbLoadDevices(key) {
   try {
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
-    const r = await fetch(SB_URL + "/rest/v1/lic_device?select=fp,nama,ip,akar,last_seen,status&key=eq." + encodeURIComponent(key) + "&order=last_seen.desc&limit=20", { headers: sbHeaders, signal: ctl.signal });
+    const kh = await shaHex(key); if (!kh) return null;
+    const r = await fetch(SB_URL + "/rest/v1/lic_device?select=fp,nama,ip,akar,last_seen,status&key_hash=eq." + kh + "&order=last_seen.desc&limit=20", { headers: sbHeaders, signal: ctl.signal });
     clearTimeout(to);
     if (!r.ok) return null;
     return await r.json();
@@ -2365,7 +2381,8 @@ function licFlashRow(id) {
     if (!confirm("Cabut SEMUA perangkat pada kunci " + key + "? Semua device wajib aktivasi ulang.")) return;
     try {
       const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 4000);
-      const r = await fetch(SB_URL + "/rest/v1/lic_device?key=eq." + encodeURIComponent(key), {
+      const kh = await shaHex(key); if (!kh) throw new Error("crypto");
+      const r = await fetch(SB_URL + "/rest/v1/lic_device?key_hash=eq." + kh, {
         method: "DELETE", headers: sbHeaders, signal: ctl.signal
       });
       clearTimeout(to);
@@ -2541,6 +2558,7 @@ RENDER.license = function () {
       /* daftarkan ke server (latar) — WAJIB sebelum siswa mengaktifkan kunci ini */
       const okSb = await sbUpsertLic([{ key: id, tier: t, status, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10) }]);
       if (!okSb) toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
+      try { await navigator.clipboard.writeText(id); toast("Kunci " + id + " disalin otomatis ✓"); } catch (e) {}
       return id;
     } catch (e) {
       toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
@@ -2569,6 +2587,7 @@ RENDER.license = function () {
     else if (b.dataset.licact === "aktif") { l.status = "aktif"; const d = new Date(); d.setFullYear(d.getFullYear() + 1); l.berlaku = d.toISOString().slice(0, 10); logAudit("✅", `Kunci ${l.id} diaktifkan`); toast("Diaktifkan ✓"); }
     else { const d = new Date(l.berlaku); d.setDate(d.getDate() + 30); l.berlaku = d.toISOString().slice(0, 10); if (l.status === "kedaluwarsa") l.status = "aktif"; logAudit("⏳", `Kunci ${l.id} diperpanjang ke ${l.berlaku}`); toast("Berlaku s/d " + l.berlaku); }
     LS.set(K.lic, lic2); updateLicChip(); RENDER.license();
+    sbUpsertLic([{ key: l.id, tier: l.tier, status: l.status, pemilik: l.pemilik || "-", terbit: l.terbit, berlaku: l.berlaku }]);   /* cabut/aktif langsung ke server */
   }));
   const labUpdate = () => {
     const users = +$("#labUsers").value, conv = +$("#labConv").value, er = +$("#labEnt").value;
@@ -2630,7 +2649,8 @@ RENDER.license = function () {
         const days = tier === "basic" ? 365 : tier === "pro" ? 14 : 365;
         const st = tier === "basic" ? "aktif" : "trial";
         const baru = await issueKey(tier, days, st, "Permintaan WA #" + rid);
-        await reqPatch(rid, { status: "diproses", kunci: baru || null });
+        /* kunci mentah TIDAK disimpan di baris permintaan (anti-dump) — cukup penanda */
+        await reqPatch(rid, { status: "diproses", kunci: baru ? baru.slice(0, 12) + "…" : null });
         toast("Kunci dibuat & permintaan ditandai diproses ✓");
         loadRequests();
       }));
@@ -2653,12 +2673,12 @@ RENDER.license = function () {
     const chip = $("#sbChip"); if (!chip) return;
     try {
       const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
-      const r = await fetch(SB_URL + "/rest/v1/licenses?select=key", { headers: sbHeaders, signal: ctl.signal });
+      const r = await fetch(SB_URL + "/rest/v1/licenses?select=key_hash", { headers: sbHeaders, signal: ctl.signal });
       clearTimeout(to);
       if (!r.ok) throw new Error();
-      const server = new Set((await r.json()).map(x => x.key));
-      const lokal = getLic().map(l => l.id);
-      const synced = lokal.filter(k => server.has(k)).length;
+      const server = new Set((await r.json()).map(x => x.key_hash));
+      const lokal = await Promise.all(getLic().map(l => shaHex(l.id)));
+      const synced = lokal.filter(h => h && server.has(h)).length;
       chip.textContent = "\u{1F310} server: " + synced + "/" + lokal.length + " kunci tersinkron";
       chip.style.color = synced === lokal.length ? "#16a34a" : "#d97706";
     } catch (e) { chip.textContent = "\u{1F310} server: offline"; chip.style.color = "#64748f"; }

@@ -26,6 +26,13 @@
   const SB_URL = "https://qqznhuykohbcstbwhdof.supabase.co";
   const SB_KEY = "sb_publishable_0x3H6nc2yI5Rjdcnho6BHA_rIhOPpOq";
   const sbH = { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
+  /* Kunci disimpan server sebagai SHA-256 — klien mengirim hash, bukan kunci mentah */
+  const shaHex = async s => {
+    try {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    } catch (e) { return null; }
+  };
 
   function sum4(payload) {
     let h = 5381;
@@ -111,11 +118,13 @@
   async function serverRegister(rec) {
     try {
       const tierPfx = (rec.key.split("-")[1] || "BSC");
-      /* (1) kunci harus terdaftar & aktif di server */
-      let k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key,status,berlaku&key=eq." + encodeURIComponent(rec.key));
+      const kh = await shaHex(rec.key);
+      if (!kh) return;                                /* tanpa crypto → mode luring */
+      /* (1) kunci harus terdaftar & aktif di server (lookup via hash) */
+      let k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key_hash,status,berlaku&key_hash=eq." + kh);
       if (k.rows && !k.rows.length) {                 /* belum ada? tunggu sinkron admin (race) lalu coba sekali lagi */
         await new Promise(r => setTimeout(r, 1600));
-        k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key,status,berlaku&key=eq." + encodeURIComponent(rec.key));
+        k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key_hash,status,berlaku&key_hash=eq." + kh);
       }
       if (k.rows) {                                   /* null = jaringan/table tak terjangkau → mode luring */
         if (!k.rows.length) return rejectGate("Kunci belum terdaftar di server. Jika baru dibuat: buka dashboard admin → menu Lisensi (sinkron otomatis), lalu tekan Aktivasi lagi.");
@@ -123,11 +132,28 @@
         if (st === "cabut") return rejectGate("Kunci ini DICABUT oleh pengembang.");
         if (st === "kedaluwarsa") return rejectGate("Kunci ini KEDALUWARSA — perpanjang via WhatsApp pengembang.");
         /* (2) batas perangkat */
-        const d = await fetchJson(SB_URL + "/rest/v1/lic_device?select=fp,status&key=eq." + encodeURIComponent(rec.key) + "&status=eq.ok");
+        const DEV_Q = "/rest/v1/lic_device?select=fp,status,last_seen&key_hash=eq." + kh + "&status=eq.ok";
+        let d = await fetchJson(SB_URL + DEV_Q);
         if (d.rows) {
-          const fps = new Set(d.rows.map(x => x.fp));
+          let fps = new Set(d.rows.map(x => x.fp));
           if (!fps.has(rec.fp) && fps.size >= (LIMIT[tierPfx] || 1)) {
-            return rejectGate("Kunci sudah aktif di " + fps.size + " perangkat (batas " + (LIMIT[tierPfx] || 1) + "). Minta admin melepas perangkat lama via WhatsApp.");
+            /* AUTO-HEAL: lepas kursi perangkat yang >30 hari tak aktif → inject lisensi tak macet */
+            const stale = d.rows.filter(x => x.last_seen && (Date.now() - Date.parse(x.last_seen)) > 30 * 864e5);
+            for (const s of stale) {
+              try {
+                const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 2500);
+                await fetch(SB_URL + "/rest/v1/lic_device?key_hash=eq." + kh + "&fp=eq." + encodeURIComponent(s.fp),
+                  { method: "DELETE", headers: sbH, signal: ctl.signal });
+                clearTimeout(to);
+              } catch (e) {}
+            }
+            if (stale.length) {
+              d = await fetchJson(SB_URL + DEV_Q);
+              fps = new Set((d.rows || []).map(x => x.fp));
+            }
+            if (!fps.has(rec.fp) && fps.size >= (LIMIT[tierPfx] || 1)) {
+              return rejectGate("Kunci aktif di " + fps.size + " perangkat (batas " + (LIMIT[tierPfx] || 1) + "). Kursi lama otomatis dilepas setelah30 hari — atau minta admin melepas sekarang via WhatsApp.");
+            }
           }
           /* (3) daftarkan perangkat ini (nama, IP, sidik jari, penanda root) */
           const inf = (window.EdlynDevice && EdlynDevice.info) ? EdlynDevice.info() : { nama: navigator.userAgent.slice(0, 60), akar: "-" };
@@ -140,7 +166,7 @@
           await fetchJson(SB_URL + "/rest/v1/lic_device", {
             method: "POST",
             headers: Object.assign({}, sbH, { Prefer: "resolution=merge-duplicates,return=minimal" }),
-            body: JSON.stringify([{ key: rec.key, fp: rec.fp, nama: String(inf.nama || "-").slice(0, 90), ip: ip, akar: String(inf.akar || "-"), status: "ok" }])
+            body: JSON.stringify([{ key_hash: kh, fp: rec.fp, nama: String(inf.nama || "-").slice(0, 90), ip: ip, akar: String(inf.akar || "-"), status: "ok" }])
           }, 4000);
         }
       }
@@ -150,16 +176,25 @@
   /* ──3b. RE-CHECK berkala (saat aplikasi dibuka) ── */
   async function serverRecheck(rec) {
     try {
-      const k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key,status&key=eq." + encodeURIComponent(rec.key), null, 3000);
+      const kh = await shaHex(rec.key);
+      if (!kh) return;
+      const k = await fetchJson(SB_URL + "/rest/v1/licenses?select=key_hash,status&key_hash=eq." + kh, null, 3000);
       if (!k.rows) return;                             /* luring → biarkan */
       if (!k.rows.length) return rejectGate("Kunci tidak terdaftar di server.");
       const st = k.rows[0].status;
       if (st === "cabut") return rejectGate("Kunci ini DICABUT oleh pengembang.");
       if (st === "kedaluwarsa") return rejectGate("Kunci ini KEDALUWARSA — perpanjang via WhatsApp pengembang.");
-      const d = await fetchJson(SB_URL + "/rest/v1/lic_device?select=fp&key=eq." + encodeURIComponent(rec.key) + "&status=eq.ok", null, 3000);
+      const d = await fetchJson(SB_URL + "/rest/v1/lic_device?select=fp&key_hash=eq." + kh + "&status=eq.ok", null, 3000);
       if (d.rows && d.rows.length && !d.rows.some(x => x.fp === rec.fp)) {
         /* daftar device ada tapi perangkat ini tidak tercatat → dicabut admin / tergantikan */
         return rejectGate("Perangkat ini tidak lagi terdaftar pada kunci — aktivasi ulang diperlukan.");
+      }
+      if (d.rows && d.rows.some(x => x.fp === rec.fp)) {
+        /* perpanjang umur kursi (fire-and-forget) */
+        fetch(SB_URL + "/rest/v1/lic_device?key_hash=eq." + kh + "&fp=eq." + encodeURIComponent(rec.fp), {
+          method: "PATCH", headers: Object.assign({}, sbH, { Prefer: "return=minimal" }),
+          body: JSON.stringify({ last_seen: new Date().toISOString() })
+        }).catch(() => {});
       }
     } catch (e) { /* luring → abaikan */ }
   }

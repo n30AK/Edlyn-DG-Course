@@ -2,6 +2,24 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.7.1] - 2026-12-23
+
+### 🔒 Pengerasan komersial — kunci tak bisa dicuri, injeksi lisensi tertutup
+- **DB Supabase dikunci**: kolom kunci mentah `key` DIHAPUS — kini hanya tersimpan sebagai SHA-256 (`key_hash`). RLS `pub_all` dibuang: pembacaan `select=key` → 400, INSERT/UPDATE lisensi → 401, DELETE baris orang lain → tanpa efek (terverifikasi lewat REST anon).
+- **RPC admin `lic_admin`** (rahasia disimpan server, dicek bcrypt): terbitkan kunci · ubah status · ubah pemilik · cabut device — dashboard admin kini memakai RPC ini, bukan tulis langsung.
+- **Klien ikut migrasi**: admin & aplikasi mengirim `key_hash` (bukan kunci mentah); chip daftar perangkat membandingkan hash; sinkron push lisensi memakai `lic_admin`.
+- **Login lebih aman**: sandi lama otomatis di-hash saat login (auto-upgrade) dan sandi tidak disimpan lagi di penyimpanan setelah terverifikasi.
+- **APK v1.7.1**: berkas admin (`admin.html` · `admin.css` · `admin.js`) **dibuang dari aset APK** — aplikasi siswa murni.
+- **Uji**: GATE penuh hijau — license **36/36** · admin **75/75** · auth **10/10** · **aktivasi E2E nyata** (RPC terbit → aktivasi UI → seat tercatat → bersih) · site21 · ui46 · music23 · voice · companion27 · parent17 · cms2 · regen · track · audit0 temuan.
+
+## [1.7.0] - 2026-12-21
+
+### Alur lisensi dipermudah
+- **Permintaan lisensi via WhatsApp** terintegrasi ke dashboard admin (klik → chat terisi otomatis).
+- **Sinkron server otomatis** + chip status lisensi (aktif/trial/kedaluwarsa) di dashboard; kunci hasil generate langsung terlihat.
+- **Pesan sembuh self-service** (auto-heal) saat seat penuh/dicabut.
+- **FP APK ultra-stabil** — SSAID Android + model perangkat (tahan hapus data lokal).
+
 ## [1.6.0] - 2026-12-21
 
 ### 🔒 Keamanan Lisensi Tingkat Tinggi — anti-pakai-ulang, anti-cloning, ikatan perangkat

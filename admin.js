@@ -2153,6 +2153,7 @@ RENDER.reports = function () {
 
 /* ================= LISENSI & LANGGANAN (3 LEVEL) ================= */
 let licFilter = "Semua";
+let licView = "jualan";   /* tab aktif modul lisensi: jualan | paket */
 const TIER_META = {
   basic: { n: "BASIC", ico: "🌱", for: "Pelajar mandiri — coba gratis selamanya (freemium). Uji coba Pro14 hari otomatis." },
   pro: { n: "PRO", ico: "⭐", for: "Siswa serius & keluarga — semua tryout, AI tanpa batas, laporan orang tua.", feat: true },
@@ -2432,6 +2433,91 @@ function licFlashRow(id) {
 })();
 function licWaTextSafe() { try { return licTmpl(); } catch (e) { return "Kunci lisensi Edlyn DG Course: " + licModalKey; } }
 
+/* ── Penerbitan kunci terpusat: simpan lokal → verifikasi baca-ulang → modal (anti-hilang) ── */
+async function issueKey(t, days, status, label, pemilik) {
+  try {
+    const id = genKey(t);
+    const namaP = pemilik || "— belum ditetapkan —";
+    const lic2 = getLic();
+    if (!Array.isArray(lic2)) throw new Error("data lisensi rusak — muat ulang halaman");
+    const today = dayStr();
+    const exp = new Date(); exp.setDate(exp.getDate() + days);
+    lic2.unshift({ id, tier: t, pemilik: namaP, terbit: today, berlaku: exp.toISOString().slice(0, 10), status });
+    const saved = LS.set(K.lic, lic2);
+    const back = getLic();
+    if (!saved || !Array.isArray(back) || !back.some(x => x.id === id)) {
+      toast("⚠ Gagal menyimpan kunci — penyimpanan browser penuh!");
+      return;
+    }
+    licFilter = "Semua";                       /* kunci baru SELALU tampil di tabel */
+    logAudit("🎫", `Kunci ${id} (${label || TIER_META[t].n + " · " + days + " hari"}) dibuat`);
+    updateLicChip(); RENDER.license();
+    openLicModal(id);                          /* modal: salin / simpan / kirim WA (langsung, tanpa tunggu jaringan) */
+    /* daftarkan ke server (latar) — WAJIB sebelum siswa mengaktifkan kunci ini */
+    const okSb = await sbUpsertLic([{ key: id, tier: t, status, pemilik: namaP, terbit: today, berlaku: exp.toISOString().slice(0, 10) }]);
+    if (okSb === "ditolak") toast(SYNC_REJEK);
+    else if (okSb !== "ok") toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
+    try { await navigator.clipboard.writeText(id); toast("Kunci " + id + " disalin otomatis ✓"); } catch (e) {}
+    return id;
+  } catch (e) {
+    toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
+  }
+}
+
+/* ── Wizard "Buat Lisensi" —3 langkah: pilih paket → data pelanggan → kirim ── */
+function wizErr(m) { const e = $("#wizErr"); if (!e) return; e.textContent = "✕ " + m; e.hidden = false; }
+function openWiz() {
+  const P = getPricing();
+  const opt = t => {
+    const m = TIER_META[t];
+    const price = t === "basic" ? P.basic : t === "pro" ? P.pro : P.ent;
+    const dur = t === "basic" ? "1 tahun" : t === "pro" ? "30 hari" : "1 tahun";
+    const hrg = t === "basic" ? "Rp0 (gratis)" : t === "pro"
+      ? fmtIDR(price) + "/bln · " + fmtIDR(P.proTahun) + "/tahun"
+      : fmtIDR(price) + "/bln · " + fmtIDR(P.entTahun) + "/tahun (≤100 siswa)";
+    return `<div class="wiz-tier" data-wiztier="${t}">${m.ico} ${m.n}<div class="wiz-sub">${dur} aktif · ${hrg}</div></div>`;
+  };
+  $("#wizTiers").innerHTML = ["basic", "pro", "enterprise"].map(opt).join("");
+  $("#wizStep1").hidden = false; $("#wizStep2").hidden = true;
+  $("#wzS1").classList.add("on"); $("#wzS2").classList.remove("on"); $("#wzS3").classList.remove("on");
+  $("#wizErr").hidden = true; $("#wizNama").value = ""; $("#wizWa").value = "";
+  $$('input[name="wizMode"]').forEach(r => { r.checked = r.value === "jual"; });
+  $("#wizModal").hidden = false;
+  $$("#wizTiers .wiz-tier").forEach(el => el.addEventListener("click", () => {
+    $$("#wizTiers .wiz-tier").forEach(x => x.classList.toggle("on", x === el));
+    $("#wizErr").hidden = true;
+  }));
+}
+(function wizWire() {
+  const tierPicked = () => { const el = document.querySelector("#wizTiers .wiz-tier.on"); return el ? el.dataset.wiztier : ""; };
+  const close = () => { $("#wizModal").hidden = true; };
+  $("#wizX").addEventListener("click", close);
+  $("#wizNext").addEventListener("click", () => {
+    if (!tierPicked()) return wizErr("Pilih paket dulu.");
+    $("#wizStep1").hidden = true; $("#wizStep2").hidden = false;
+    $("#wzS1").classList.remove("on"); $("#wzS2").classList.add("on");
+    $("#wizErr").hidden = true;
+  });
+  $("#wizBack").addEventListener("click", () => {
+    $("#wizStep2").hidden = true; $("#wizStep1").hidden = false;
+    $("#wzS2").classList.remove("on"); $("#wzS1").classList.add("on");
+  });
+  $("#wizCreate").addEventListener("click", async () => {
+    const t = tierPicked(); if (!t) { $("#wizStep2").hidden = true; $("#wizStep1").hidden = false; return wizErr("Pilih paket dulu."); }
+    const nama = ($("#wizNama").value || "").trim();
+    if (nama.length < 2) return wizErr("Nama pelanggan minimal2 huruf.");
+    const wa = ($("#wizWa").value || "").replace(/\D/g, "");
+    const mode = (document.querySelector('input[name="wizMode"]:checked') || {}).value || "jual";
+    const map = mode === "trial" ? { days: 14, status: "trial", label: "TRIAL14 " + TIER_META[t].n }
+      : t === "basic" ? { days: 365, status: "aktif", label: "Basic1 tahun" }
+      : t === "pro" ? { days: 30, status: "aktif", label: "Pro bulanan ·30 hari" }
+      : { days: 365, status: "aktif", label: "Enterprise tahunan" };
+    close();
+    const id = await issueKey(t, map.days, map.status, map.label, nama);
+    if (id && wa) { const w = $("#licWa"); if (w) w.value = wa; }
+  });
+})();
+
 RENDER.license = function () {
   sbSyncAllLic();                               /* latar: semua kunci lokal dikenal server */
   const P = getPricing(), lic = getLic();
@@ -2453,42 +2539,24 @@ RENDER.license = function () {
         <input type="number" id="price-${t}" value="${price}" min="0" step="1000" title="Harga (Rp) — patokan pasar ID">
         <button class="btn-primary btn-sm" data-savetier="${t}" title="Simpan harga & catat ke audit">Simpan</button>
       </div>
-      <div class="tier-act"><button class="btn-ghost btn-sm" style="flex:1" data-gentier="${t}">🎫 Buat Kunci ${m.n}</button></div>
     </div>`;
   };
   const list = lic.filter(l => licFilter === "Semua" || l.status === licFilter.toLowerCase());
   const mrr = Math.round(P.users * P.conv / 100) * P.pro + Math.max(0, Math.round(P.users * P.entRate / 100)) * P.ent;
   $("#content").innerHTML = `
-  <div class="sec-cap">Struktur Lisensi — Tiga Level</div>
-  <div class="tier-grid">${["basic", "pro", "enterprise"].map(tierCard).join("")}</div>
-  <div class="sec-cap">🎟️ Generator Uji Coba — Trial14 Hari</div>
-  <div class="card">
-    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
-      <div style="flex:1;min-width:280px">
-        <h3>Trial14 Hari — siap kirim ke calon pelanggan</h3>
-        <div class="sub">Format & checksum sama dengan kunci biasa (<code>EDLYN-…-XXXX-XXXX</code>) sehingga langsung membuka aplikasi siswa. Status <b>TRIAL</b>, berlaku tepat14 hari, muncul di tab Trial — lalu habis otomatis.</div>
-      </div>
-      <div class="toolbar" style="margin:0">
-        <button class="btn-primary" data-gentr="pro">🎟️ Buat Trial PRO14 Hari</button>
-        <button class="btn-ghost" data-gentr="enterprise">🏛️ Buat Trial ENTERPRISE14 Hari</button>
-      </div>
+  
+  <div class="tabs lic-vtabs">
+    <button class="tab ${licView === "jualan" ? "on" : ""}" data-licview="jualan">🎫 Lisensi &amp; Langganan</button>
+    <button class="tab ${licView === "paket" ? "on" : ""}" data-licview="paket">📦 Paket &amp; Analisis</button>
+  </div>
+  <div id="licViewJualan" style="${licView === "jualan" ? "" : "display:none"}">
+    <div class="toolbar">
+      <button class="btn-primary" id="newLicBtn">＋ Buat Lisensi</button>
+      <span class="sub" style="margin:0">Pilih paket → isi pelanggan → kirim WhatsApp. Kunci langsung terdaftar di server.</span>
+      <span class="spacer"></span>
+      <span class="sub" id="sbChip" style="margin:0">🌐 server: …</span>
     </div>
-    <div class="hint" style="margin-top:10px">Pemakaian: klik → kunci tampil di modal (Salin / Simpan nama pelanggan / 💬 Kirim via WhatsApp). Pelanggan tinggal tempel kunci di aplikasi.</div>
-  </div>
-  <div class="sec-cap">Matriks Hak Akses</div>
-  <div class="card" style="padding:0;overflow:auto">
-    <table class="matrix">
-      <thead><tr><th>Fitur</th><th>🌱 Basic</th><th>⭐ Pro</th><th>🏛️ Enterprise</th></tr></thead>
-      <tbody>${MATRIX.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="${c === "yes" ? "yes" : c === "no" ? "no" : "lim"}">${c === "yes" ? "✓" : c === "no" ? "✕" : c}</td>`).join("")}</tr>`).join("")}</tbody>
-    </table>
-  </div>
-  <div class="sec-cap">📥 Permintaan Lisensi via WhatsApp</div>
-  <div class="card">
-    <div class="sub" id="reqSub">Memuat permintaan…</div>
-    <div id="reqList"></div>
-    <div class="hint">Permintaan masuk otomatis saat calon pelanggan menekan <b>💬 Minta Lisensi</b> di aplikasi — proses langsung dari sini: pilih paket → 🎫 Buat Kunci (sinkron server + modal WA siap kirim).</div>
-  </div>
-  <div class="sec-cap">Kunci Lisensi</div>
+<div class="sec-cap">Kunci Lisensi</div>
   <div class="card">
     <div class="toolbar">
       <div class="tabs">
@@ -2496,7 +2564,6 @@ RENDER.license = function () {
       </div>
       <span class="spacer"></span>
       <span class="sub" style="margin:0">${list.length} kunci ditampilkan</span>
-      <span class="sub" id="sbChip" style="margin:0">🌐 server: …</span>
     </div>
     <table class="tbl">
       <thead><tr><th>KUNCI</th><th>TIER</th><th>PEMILIK</th><th>TERBIT</th><th>BERLAKU S/D</th><th>STATUS</th><th></th></tr></thead>
@@ -2512,6 +2579,23 @@ RENDER.license = function () {
           ? `<button class="btn-ghost btn-sm" data-licact="aktif" data-id="${l.id}">Aktifkan</button>`
           : `${l.status === "trial" ? `<button class="btn-ghost btn-sm" data-licact="aktif" data-id="${l.id}" title="Sudah bayar → jadikan aktif1 tahun">✓ Aktifkan</button>` : ""}<button class="btn-ghost btn-sm" data-licact="perpanjang" data-id="${l.id}">+30 hari</button> <button class="btn-danger" data-licact="cabut" data-id="${l.id}">Cabut</button>`}</td>
       </tr>`).join("") || `<tr><td colspan="7" class="empty">Tidak ada kunci pada filter ini.</td></tr>`}</tbody>
+    </table>
+  </div>
+  <div class="sec-cap">📥 Permintaan Lisensi via WhatsApp</div>
+  <div class="card">
+    <div class="sub" id="reqSub">Memuat permintaan…</div>
+    <div id="reqList"></div>
+    <div class="hint">Permintaan masuk otomatis saat calon pelanggan menekan <b>💬 Minta Lisensi</b> di aplikasi — proses langsung dari sini: pilih paket → 🎫 Buat Kunci (sinkron server + modal WA siap kirim).</div>
+  </div>
+    </div>
+  <div id="licViewPaket" style="${licView === "paket" ? "" : "display:none"}">
+<div class="sec-cap">Struktur Lisensi — Tiga Level</div>
+  <div class="tier-grid">${["basic", "pro", "enterprise"].map(tierCard).join("")}</div>
+  <div class="sec-cap">Matriks Hak Akses</div>
+  <div class="card" style="padding:0;overflow:auto">
+    <table class="matrix">
+      <thead><tr><th>Fitur</th><th>🌱 Basic</th><th>⭐ Pro</th><th>🏛️ Enterprise</th></tr></thead>
+      <tbody>${MATRIX.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="${c === "yes" ? "yes" : c === "no" ? "no" : "lim"}">${c === "yes" ? "✓" : c === "no" ? "✕" : c}</td>`).join("")}</tr>`).join("")}</tbody>
     </table>
   </div>
   <div class="sec-cap">Pricing Lab — Uji Harga terhadap Animo</div>
@@ -2531,7 +2615,7 @@ RENDER.license = function () {
       <div class="arr">Pelanggan Pro: <b id="labProU">${fmtN(Math.round(P.users * P.conv / 100))}</b> · Lembaga: <b id="labLem">${fmtN(Math.max(0, Math.round(P.users * P.entRate / 100)))}</b></div>
       <div class="arr">ARPU: <b id="labArpu">${fmtIDR(mrr / Math.max(1, Math.round(P.users * P.conv / 100) + Math.max(1, Math.round(P.users * P.entRate / 100))))}</b>/bln</div>
     </div>
-  </div>`;
+  </div>  </div>`;
   /* ---- wiring ---- */
   $$("#content [data-savetier]").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.savetier, v = Math.max(0, +$("#price-" + t).value || 0);
@@ -2541,46 +2625,6 @@ RENDER.license = function () {
     logAudit("💰", `Harga ${TIER_META[t].n} diubah menjadi ${fmtIDR(v)}${t === "basic" ? "" : "/bln"}`);
     toast("Harga tersimpan ✓"); RENDER.license();
   }));
-  /* Penerbitan kunci terpusat: simpan → verifikasi baca-ulang → modal (anti-hilang) */
-  async function issueKey(t, days, status, label) {
-    try {
-      const id = genKey(t);
-      const lic2 = getLic();
-      if (!Array.isArray(lic2)) throw new Error("data lisensi rusak — muat ulang halaman");
-      const today = dayStr();
-      const exp = new Date(); exp.setDate(exp.getDate() + days);
-      lic2.unshift({ id, tier: t, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10), status });
-      const saved = LS.set(K.lic, lic2);
-      const back = getLic();
-      if (!saved || !Array.isArray(back) || !back.some(x => x.id === id)) {
-        toast("⚠ Gagal menyimpan kunci — penyimpanan browser penuh!");
-        return;
-      }
-      licFilter = "Semua";                       /* kunci baru SELALU tampil di tabel */
-      logAudit("🎫", `Kunci ${id} (${label || TIER_META[t].n + " · " + days + " hari"}) dibuat`);
-      updateLicChip(); RENDER.license();
-      openLicModal(id);                          /* modal: salin / simpan / kirim WA (langsung, tanpa tunggu jaringan) */
-      /* daftarkan ke server (latar) — WAJIB sebelum siswa mengaktifkan kunci ini */
-      const okSb = await sbUpsertLic([{ key: id, tier: t, status, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10) }]);
-      if (okSb === "ditolak") toast(SYNC_REJEK);
-      else if (okSb !== "ok") toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
-      try { await navigator.clipboard.writeText(id); toast("Kunci " + id + " disalin otomatis ✓"); } catch (e) {}
-      return id;
-    } catch (e) {
-      toast("⚠ Gagal membuat kunci: " + ((e && e.message) || e));
-    }
-  }
-  $$("#content [data-gentier]").forEach(b => b.addEventListener("click", () => {
-    const t = b.dataset.gentier;
-    /* kartu tier = penerbitan kunci TERJUAL → status aktif; trial14 tersedia di Generator terpisah */
-    if (t === "basic") issueKey(t, 365, "aktif");
-    else if (t === "pro") issueKey(t, 30, "aktif", "Pro bulanan ·30 hari");
-    else issueKey(t, 365, "aktif", "Enterprise tahunan");
-  }));
-  $$("#content [data-gentr]").forEach(b => b.addEventListener("click", () => {
-    const t = b.dataset.gentr;   /* generator trial eksplisit:14 hari, status trial */
-    issueKey(t, 14, "trial", "TRIAL14 " + TIER_META[t].n);
-  }));
   $$("#content [data-liccopy]").forEach(b => b.addEventListener("click", async () => {
     const id = b.dataset.liccopy;
     try { await navigator.clipboard.writeText(id); toast("Kunci " + id + " disalin ✓"); }
@@ -2588,6 +2632,8 @@ RENDER.license = function () {
   }));
   $$("#content [data-licwa]").forEach(b => b.addEventListener("click", () => { openLicModal(b.dataset.licwa); setTimeout(() => { const w = $("#licWa"); if (w) w.focus(); }, 120); }));
   $$("#content [data-licseg]").forEach(b => b.addEventListener("click", () => { licFilter = b.dataset.licseg; RENDER.license(); }));
+  $$("#content [data-licview]").forEach(b => b.addEventListener("click", () => { licView = b.dataset.licview; RENDER.license(); }));
+  const nwb = $("#newLicBtn"); if (nwb) nwb.addEventListener("click", openWiz);
   $$("#content [data-licact]").forEach(b => b.addEventListener("click", () => {
     const lic2 = getLic(), l = lic2.find(x => x.id === b.dataset.id); if (!l) return;
     if (b.dataset.licact === "cabut") { l.status = "cabut"; logAudit("⛔", `Kunci ${l.id} dicabut`); toast("Kunci dicabut"); }

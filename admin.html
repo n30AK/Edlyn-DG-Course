@@ -114,6 +114,39 @@
     <button class="btn-primary" id="licModalDone" style="width:100%;margin-top:10px">Selesai — lihat di tabel kunci</button>
   </div>
 </div>
+<!-- ═══ Wizard: Buat Lisensi (3 langkah) ═══ -->
+<div id="wizModal" class="lic-modal" hidden>
+  <div class="lic-mbox">
+    <button class="lic-x" id="wizX" title="Tutup">×</button>
+    <div class="lic-mico">🛍️</div>
+    <h3>Buat Lisensi</h3>
+    <div class="wiz-steps"><span id="wzS1" class="on">1️⃣ Paket</span> → <span id="wzS2">2️⃣ Pelanggan</span> → <span id="wzS3">3️⃣ Kirim</span></div>
+
+    <div id="wizStep1">
+      <div class="wiz-tiers" id="wizTiers"></div>
+      <div class="wiz-mode"><input type="radio" name="wizMode" id="wizModeJual" value="jual" checked><label for="wizModeJual">🛒 <b>Jual</b> — kunci langsung <b>AKTIF</b> (sesuai durasi paket)</label></div>
+      <div class="wiz-mode"><input type="radio" name="wizMode" id="wizModeTrial" value="trial"><label for="wizModeTrial">🎟️ <b>Uji coba14 hari</b> — status TRIAL, habis otomatis</label></div>
+      <div class="lic-mbtns"><button class="btn-primary" id="wizNext" style="flex:1">Lanjut →</button></div>
+    </div>
+
+    <div id="wizStep2" hidden>
+      <div class="lic-mfield">
+        <label>Nama pelanggan *</label>
+        <input id="wizNama" placeholder="cth: Bimbel Cerdas Surabaya">
+      </div>
+      <div class="lic-mfield">
+        <label>No. WhatsApp pelanggan (opsional —62…)</label>
+        <input id="wizWa" placeholder="6281234567890" inputmode="numeric">
+      </div>
+      <div class="lic-mbtns">
+        <button class="btn-ghost" id="wizBack">← Kembali</button>
+        <button class="btn-primary" id="wizCreate" style="flex:2">🎫 Buat Kunci &amp; Lanjut</button>
+      </div>
+      <div class="lic-mhint">Kunci langsung terdaftar di server (sinkron otomatis) — langkah berikutnya: kirim ke pelanggan.</div>
+    </div>
+    <div class="lic-merr" id="wizErr" hidden></div>
+  </div>
+</div>
 <script src="lickey.js?v=1.7.1"></script>
 <script src="sim3d.js"></script>
 <script src="admin.js?v=1.7.1"></script>

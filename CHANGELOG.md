@@ -19,6 +19,12 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 - **Anti-cache**: `admin.html` & `index.html` memakai penanda versi (`?v=1.7.1` / `?v=8`) agar browser tak menjalankan `admin.js`/`lickey.js` lama.
 - **Bukti**: injeksi E2E **16/16** (generate → DB → aktivasi siswa → cabut/aktif →5 serangan ditolak) + admin75 + site21 lulus.
 
+### 🔁 Redesain modul Lisensi — alur jualan jadi1 jalur (wizard3 langkah)
+- **Satu pintu**: tombol utama **＋ Buat Lisensi** → wizard **1️⃣ Paket** (Basic/Pro/Enterprise + mode 🛒 Jual *aktif* / 🎟️ Uji coba14 hari) → **2️⃣ Pelanggan** (nama + no. WA) → **3️⃣ Kirim** (modal kunci + 💬 WhatsApp langsung). Generator trial terpisah & tombol "Buat Kunci" di kartu tier **dibuang** — tak ada lagi pilihan membingungkan.
+- **2 tab fokus**: **🎫 Lisensi & Langganan** (tombol buat + tabel kunci + antrean permintaan WA) dan **📦 Paket & Analisis** (kartu harga + matriks + pricing lab) — pekerjaan inti tak lagi terkubur.
+- **Validasi langkah**: paket wajib dipilih, nama ≥2 huruf, mode trial menampilkan status TRIAL sejak awal.
+- **Uji**: admin **85/85** (10 assert wizard baru) · inject E2E **16/16** · cms2 lulus.
+
 ## [1.7.0] - 2026-12-21
 
 ### Alur lisensi dipermudah

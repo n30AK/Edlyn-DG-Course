@@ -282,3 +282,18 @@ tr.lic-flash > td{animation:licFlash1.6s ease}
   .card{padding:14px 13px}
   .content{padding:14px 12px 50px}
 }
+
+/* ── Modul Lisensi: tab jualan/paket + wizard Buat Lisensi ── */
+.lic-vtabs{margin:2px 0 10px}
+.wiz-steps{font-size:12.5px;color:#64748f;text-align:center;margin:4px 0 12px;letter-spacing:.2px}
+.wiz-steps span{padding:2px 6px;border-radius:6px}
+.wiz-steps span.on{color:#1d4ed8;font-weight:800;background:#eef4ff}
+.wiz-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.wiz-tier{border:1.5px solid #dbe4f0;border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;font-weight:700;font-size:13px;background:#fff;transition:.15s}
+.wiz-tier:hover{border-color:#93b4f5}
+.wiz-tier.on{border-color:#1d4ed8;background:#eef4ff;box-shadow:0 0 02px #c7d9ff}
+.wiz-sub{font-weight:500;font-size:11px;color:#64748f;margin-top:3px;line-height:1.35}
+.wiz-mode{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:9px 10px;border:1px solid #e4edf6;border-radius:9px;margin-top:8px;cursor:pointer;background:#fbfdff}
+.wiz-mode input{margin-top:2px}
+.wiz-mode label{cursor:pointer;line-height:1.45}
+#licViewJualan .toolbar,#licViewPaket .toolbar{margin-bottom:2px}

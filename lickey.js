@@ -163,7 +163,7 @@
             const r = await fetch("https://api.ipify.org?format=json", { signal: ctl.signal }); clearTimeout(t);
             if (r.ok) ip = (await r.json()).ip || "-";
           } catch (e) {}
-          await fetchJson(SB_URL + "/rest/v1/lic_device", {
+          await fetchJson(SB_URL + "/rest/v1/lic_device?on_conflict=key_hash,fp", {
             method: "POST",
             headers: Object.assign({}, sbH, { Prefer: "resolution=merge-duplicates,return=minimal" }),
             body: JSON.stringify([{ key_hash: kh, fp: rec.fp, nama: String(inf.nama || "-").slice(0, 90), ip: ip, akar: String(inf.akar || "-"), status: "ok" }])

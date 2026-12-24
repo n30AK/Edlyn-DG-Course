@@ -297,3 +297,24 @@ tr.lic-flash > td{animation:licFlash1.6s ease}
 .wiz-mode input{margin-top:2px}
 .wiz-mode label{cursor:pointer;line-height:1.45}
 #licViewJualan .toolbar,#licViewPaket .toolbar{margin-bottom:2px}
+
+/* ================= LEMBAGA (BIMBEL) ================= */
+.lem-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:10px 0}
+.lem-form label{display:block;font-size:11.5px;font-weight:700;color:#64748f;margin-bottom:4px;letter-spacing:.3px}
+.lem-form input,.lem-form select,.lem-form textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;font-family:inherit;background:#fff;color:#0f172a;box-sizing:border-box}
+.lem-form input:focus,.lem-form select:focus,.lem-form textarea:focus{outline:2px solid #93c5fd;border-color:#93c5fd}
+.lem-form .lem-fbtns{grid-column:1/-1;display:flex;gap:8px}
+.lem-form .lem-fbtns .btn-primary{flex:2}
+.lem-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.lem-kpis .kpi{margin:0}
+.lem-hint{background:#eef6ff;border-left:4px solid #1b76d2;padding:9px 13px;border-radius:0 8px 8px 0;font-size:12.5px;margin:10px 0;color:#1e3a5f}
+.st-lunas{background:#dcfce7;color:#15803d}
+.st-belum{background:#fee2e2;color:#b91c1c}
+.st-prospek{background:#e0e7ff;color:#4338ca}
+.st-mou{background:#dbeafe;color:#1d4ed8}
+.st-nonaktif{background:#f1f5f9;color:#64748b}
+.st-terencana{background:#fef3c7;color:#92400e}
+.tbl td .st{white-space:nowrap}
+.lem-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.lem-two{grid-template-columns:1fr}}
+.lem-form[hidden]{display:none!important}

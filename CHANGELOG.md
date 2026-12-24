@@ -2,6 +2,15 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.7.2] - 2026-12-24
+
+### 🏫 Modul Lembaga (Bimbel) — dashboard admin mengelola bisnis ELC penuh
+- **6 tab**: Ringkasan (8 KPI hidup + kartu harga paket + proyeksi BEP dari kit komersial) · Siswa & Paket (Mandiri/Kelas/Intensif · trial/aktif/nonaktif · pencarian · kunci lisensi terpasang) · Pembayaran (QRIS/Transfer/Cash · lunas/belum · KPI bulanan) · Tutor & Sesi (honor Rp100rb/sesi otomatis · jurnal sesi) · Sekolah Mitra (pipeline Prospek→MoU→Aktif) · Tryout Event (peserta × Rp25rb).
+- **Data lintas perangkat**: tabel Supabase `lembaga` + RPC `lembaga_admin` (rahasia sama seperti `lic_admin`); lokal-dulu (localStorage) + sinkron tarik-dorong dengan resolusi `diubah`; penghapusan memakai batu nisan (tombstone) agar baris tak "hidup lagi" saat sinkron.
+- **Perbaikan aktivasi**: pendaftaran perangkat `lic_device` kini memakai `on_conflict=key_hash,fp` — aktivasi ulang di perangkat sama tidak lagi memunculkan error HTTP409.
+- **UI diperbaiki**: event delegation untuk tombol edit/hapus baris (tetap hidup setelah pencarian), atribut `hidden` form tidak lagi salah tampil karena CSS, tombol "Tambah" tersedia untuk sekolah mitra & event tryout.
+- **Uji**: GATE penuh hijau — lembaga **42/42** (baru) · admin **85/85** · license **37/37** (diperbarui ke alur wizard 3 langkah) · inject16 · cms2 · auth10 · site21 · ui2-46 · music23 · voice · companion27 · parent17 · regen · track37.
+
 ## [1.7.1] - 2026-12-23
 
 ### 🔒 Pengerasan komersial — kunci tak bisa dicuri, injeksi lisensi tertutup

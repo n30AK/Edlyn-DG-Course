@@ -17,7 +17,7 @@ const K = {
   po: "edlyn_admin_po", inv: "edlyn_admin_inv", sess: "edlyn_admin_sess",
   lic: "edlyn_admin_lic", pricing: "edlyn_admin_pricing", audit: "edlyn_admin_audit",
   content: "edlyn_admin_content", proyek: "edlyn_admin_proyek", reg: "edlyn_reg_users",
-  sim3d: "edlyn_admin_sim3d", ebk: "edlyn_ebook_custom"
+  sim3d: "edlyn_admin_sim3d", ebk: "edlyn_ebook_custom", lem: "edlyn_admin_lembaga", lemDel: "edlyn_admin_lembaga_del"
 };
 const DEF_PIN = "edlyn2026";
 const fmtIDR = n => "Rp" + Math.round(+n || 0).toLocaleString("id-ID");
@@ -230,7 +230,8 @@ const MOD_TITLES = {
   cms: "CMS — Materi & Soal", agents: "Multi-Agen AI", erp: "ERP — Operasi & Proyek",
   hrd: "HRD & Payroll", acc: "Accounting", tax: "Pajak Indonesia",
   reports: "Pusat Laporan Enterprise", laporanortu: "Laporan Perkembangan Siswa → Orang Tua",
-  system: "Enterprise System Management", settings: "Pengaturan"
+  system: "Enterprise System Management", settings: "Pengaturan",
+  lembaga: "Lembaga (Bimbel) — Siswa & Layanan"
 };
 function goMod(mod) {
   $$("#sideNav a").forEach(a => a.classList.toggle("on", a.dataset.mod === mod));
@@ -2851,7 +2852,7 @@ RENDER.settings = function () {
     LS.set(K.pin, v); toast("PIN diganti ✓");
   });
   $("#expAll").addEventListener("click", () => {
-    const dump = {}; [K.users, K.pt, K.tasks, K.hrd, K.journal, K.po, K.inv, K.pin].forEach(k => dump[k] = LS.get(k, null));
+    const dump = {}; [K.users, K.pt, K.tasks, K.hrd, K.journal, K.po, K.inv, K.pin, K.lem].forEach(k => dump[k] = LS.get(k, null));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
     a.download = "edlyn-enterprise-backup.json"; a.click(); URL.revokeObjectURL(a.href);
@@ -2871,6 +2872,607 @@ RENDER.settings = function () {
     if (!confirm("Kembalikan semua data admin ke contoh bawaan?")) return;
     [K.users, K.pt, K.tasks, K.hrd, K.journal, K.po, K.inv, K.lic, K.pricing, K.audit].forEach(k => localStorage.removeItem(k));
     toast("Data contoh dipulihkan"); goMod("overview");
+  });
+};
+
+/* ================= LEMBAGA (BIMBEL) — Siswa & Layanan Edlyn Learning Center ================= */
+let lemTab = "ringkasan";
+let lemSiswaQ = "", lemBayarSeg = "Semua";
+let lemEdit = { siswa: null, bayar: null };
+const LEM_HARGA = { Mandiri: 59000, Kelas: 200000, Intensif: 1200000, Tryout: 25000, Sekolah: 750000 };
+
+function lemAll() { const r = LS.get(K.lem, []); return Array.isArray(r) ? r : []; }
+function lemOf(kind) { return lemAll().filter(r => r && r.kind === kind); }
+function lemUid() { try { return crypto.randomUUID(); } catch (e) { return "lem-" + Date.now() + "-" + Math.random().toString(16).slice(2); } }
+function lemNow() { return new Date().toISOString(); }
+function lemMonth() { return dayStr().slice(0, 7); }                                  /* "2026-12" */
+function lemPill(s) {
+  const m = {
+    aktif: '<span class="st st-aktif">AKTIF</span>', trial: '<span class="st st-trial">TRIAL</span>',
+    nonaktif: '<span class="st st-nonaktif">NONAKTIF</span>', lunas: '<span class="st st-lunas">LUNAS</span>',
+    belum: '<span class="st st-belum">BELUM</span>', Prospek: '<span class="st st-prospek">PROSPEK</span>',
+    MoU: '<span class="st st-mou">MOU</span>', Selesai: '<span class="st st-aktif">SELESAI</span>',
+    Aktif: '<span class="st st-aktif">AKTIF</span>',
+    Rencana: '<span class="st st-terencana">RENCANA</span>', Berlangsung: '<span class="st st-trial">BERLANGSUNG</span>'
+  };
+  return m[s] || `<span class="st">${esc(String(s || "-").toUpperCase())}</span>`;
+}
+function lemKpi(id, label, val, delta) {
+  return `<div class="kpi"><div class="k-label">${label}</div><div class="k-value" id="${id}">${val}</div><div class="k-delta">${delta || ""}</div></div>`;
+}
+
+/* ── lapis data: lokal (cepat, offline) + sinkron server (RPC lembaga_admin) ── */
+async function lemPush(kind, id, data) {
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/lembaga_admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+      body: JSON.stringify({ p_secret: ADMIN_SECRET, p_op: "save", p_kind: kind, p_id: id, p_data: data })
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+function lemPut(kind, obj, id) {
+  const rows = lemAll(), now = lemNow();
+  const rid = id || lemUid();
+  const i = rows.findIndex(r => r.id === rid);
+  if (i >= 0) rows[i] = Object.assign({}, rows[i], { kind: kind, data: obj, diubah: now });
+  else rows.push({ id: rid, kind: kind, data: obj, dibuat: now, diubah: now });
+  if (!LS.set(K.lem, rows)) { toast("⚠ Penyimpanan browser penuh — data tidak tersimpan!"); return null; }
+  lemPush(kind, rid, obj).then(ok => { if (!ok) toast("⚠ Offline — data tersimpan lokal, sinkron server menyusul"); });
+  logAudit("🎓", `Lembaga · ${kind} "${obj.nama || obj.periode || obj.topik || "data baru"}" disimpan`);
+  return rid;
+}
+function lemRemove(kind, id) {
+  LS.set(K.lem, lemAll().filter(r => !(r.id === id && r.kind === kind)));
+  /* batu nisan: cegah lemSync menghidupkan baris sebelum del server tiba */
+  const tom = LS.get(K.lemDel) || [];
+  if (!tom.includes(id)) { tom.push(id); LS.set(K.lemDel, tom); }
+  fetch(SB_URL + "/rest/v1/rpc/lembaga_admin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+    body: JSON.stringify({ p_secret: ADMIN_SECRET, p_op: "del", p_kind: kind, p_id: id })
+  }).then(res => {
+    if (res.ok) { const t = (LS.get(K.lemDel) || []).filter(x => x !== id); LS.set(K.lemDel, t); }
+  }).catch(() => {});
+  logAudit("🗑️", `Lembaga · ${kind} dihapus`);
+}
+async function lemSync() {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(SB_URL + "/rest/v1/lembaga?select=id,kind,data,dibuat,diubah&limit=1000&order=diubah.asc",
+      { headers: sbHeaders, signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return;
+    let srv = await r.json();
+    /* hormati batu nisan — baris terhapus tak boleh hidup lagi (ulangi del bila masih ada) */
+    const tom = LS.get(K.lemDel) || [];
+    if (Array.isArray(srv)) srv = srv.filter(s => {
+      if (tom.includes(s.id)) {
+        fetch(SB_URL + "/rest/v1/rpc/lembaga_admin", { method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+          body: JSON.stringify({ p_secret: ADMIN_SECRET, p_op: "del", p_kind: s.kind, p_id: s.id }) }).catch(() => {});
+        return false;
+      }
+      return true;
+    });
+    if (!Array.isArray(srv) || !srv.length) {
+      /* server kosong → dorong baris lokal (mis. data offline kemarin) */
+      lemAll().filter(x => !tom.includes(x.id)).forEach(x => lemPush(x.kind, x.id, x.data));
+      return;
+    }
+    const local = lemAll(), map = {};
+    local.forEach(x => map[x.kind + ":" + x.id] = x);
+    let serverBaru = false;
+    srv.forEach(s => {
+      const k = s.kind + ":" + s.id, l = map[k];
+      if (!l) { map[k] = s; serverBaru = true; }
+      else if ((s.diubah || "") > (l.diubah || "")) { map[k] = Object.assign({}, l, { data: s.data, diubah: s.diubah }); serverBaru = true; }
+    });
+    const merged = Object.values(map).filter(x => !tom.includes(x.id));
+    const srvIds = new Set(srv.map(s => s.id));
+    merged.filter(x => !srvIds.has(x.id)).forEach(x => lemPush(x.kind, x.id, x.data));
+    const beda = JSON.stringify(merged) !== JSON.stringify(local);
+    if (beda) {
+      LS.set(K.lem, merged);
+      const formTerbuka = document.querySelector(".lem-form:not([hidden])");
+      if (serverBaru && document.querySelector("#content [data-lem]") && !formTerbuka) RENDER.lembaga();
+    }
+  } catch (e) { /* offline — biarkan data lokal tampil */ }
+}
+
+/* ── render per tab ── */
+const LEM_WIRE = {};
+const LEM_BODY = {};
+
+RENDER.lembaga = function () {
+  lemSync();                                   /* latar: tarik data server */
+  const tabs = [["ringkasan", "📊 Ringkasan"], ["siswa", "🎓 Siswa"], ["pembayaran", "💳 Pembayaran"],
+    ["tutor", "🧑‍🏫 Tutor & Sesi"], ["sekolah", "🏫 Sekolah Mitra"], ["tryout", "📣 Tryout Event"]];
+  $("#content").innerHTML = `
+    <div class="tabs">
+      ${tabs.map(([k, l]) => `<button class="tab ${lemTab === k ? "on" : ""}" data-lem="${k}">${l}</button>`).join("")}
+    </div>
+    <div id="lemBody">${LEM_BODY[lemTab]()}</div>`;
+  $$("#content [data-lem]").forEach(b => b.addEventListener("click", () => {
+    lemTab = b.dataset.lem; lemEdit = { siswa: null, bayar: null }; RENDER.lembaga();
+  }));
+  if (LEM_WIRE[lemTab]) LEM_WIRE[lemTab]();
+};
+
+/* ──1 · RINGKASAN ── */
+LEM_BODY.ringkasan = function () {
+  const siswa = lemOf("siswa"), bayar = lemOf("pembayaran"), sesi = lemOf("sesi"),
+    sekolah = lemOf("sekolah"), tryout = lemOf("tryout");
+  const bulan = lemMonth();
+  const aktif = siswa.filter(s => s.data.status === "aktif").length;
+  const trial = siswa.filter(s => s.data.status === "trial").length;
+  const lunasBulan = bayar.filter(b => b.data.status === "lunas" && String(b.data.tanggal || "").startsWith(bulan))
+    .reduce((a, b) => a + (+b.data.jumlah || 0), 0);
+  const tunggakan = bayar.filter(b => b.data.status !== "lunas").reduce((a, b) => a + (+b.data.jumlah || 0), 0);
+  const sesiBulan = sesi.filter(s => String(s.data.tanggal || "").startsWith(bulan));
+  const honorBulan = sesiBulan.reduce((a, s) => a + (+s.data.honor || 0), 0);
+  const sekMitra = sekolah.filter(s => s.data.status === "MoU" || s.data.status === "Aktif").length;
+  const tryPeserta = tryout.reduce((a, t) => a + (+t.data.peserta || 0), 0);
+  const tryPendapatan = tryout.reduce((a, t) => a + (+t.data.peserta || 0) * (+t.data.harga || 0), 0);
+  const dist = ["Mandiri", "Kelas", "Intensif"].map(p => [p, siswa.filter(s => s.data.paket === p).length]);
+  const distMax = Math.max(1, ...dist.map(d => d[1]));
+  const totalSiswa = siswa.length;
+  return `
+  <div class="sec-cap">Metrik Lembaga — Edlyn Learning Center</div>
+  <div class="lem-kpis">
+    ${lemKpi("lemKpiAktif", "Siswa Aktif", fmtN(aktif), `${trial} trial · ${totalSiswa} total terdaftar`)}
+    ${lemKpi("lemKpiLunas", "Pendapatan Bulan Ini", fmtIDR(lunasBulan), `pembayaran lunas ${bulan}`)}
+    ${lemKpi("lemKpiTunggakan", "Tunggakan", fmtIDR(tunggakan), `${bayar.filter(b => b.data.status !== "lunas").length} tagihan belum lunas`)}
+    ${lemKpi("lemKpiSesi", "Sesi Bulan Ini", fmtN(sesiBulan.length), "kelas · intensif · privat · tryout")}
+  </div>
+  <div class="lem-kpis">
+    ${lemKpi("lemKpiHonor", "Honor Tutor Bulan Ini", fmtIDR(honorBulan), `${lemOf("tutor").length} tutor terdaftar`)}
+    ${lemKpi("lemKpiSekolah", "Sekolah Mitra", fmtN(sekMitra), `${sekolah.length} sekolah dalam pipeline`)}
+    ${lemKpi("lemKpiTryout", "Peserta Tryout", fmtN(tryPeserta), `${tryout.length} event · ${fmtIDR(tryPendapatan)}`)}
+    ${lemKpi("lemKpiTrial", "Siswa Trial", fmtN(trial), "konversi → paket berbayar")}
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>💎 Harga Paket Resmi</h3>
+      <div class="sub">Sesuai Kit Komersial Edlyn Learning Center — dipakai di penjualan & kontrak</div>
+      <table class="tbl"><thead><tr><th>PAKET</th><th>HARGA</th><th>ISI</th></tr></thead><tbody>
+        <tr><td><b>Mandiri</b></td><td>${fmtIDR(LEM_HARGA.Mandiri)}/bln</td><td>Aplikasi Pro penuh + laporan ortu</td></tr>
+        <tr><td><b>Kelas</b></td><td>${fmtIDR(LEM_HARGA.Kelas)}/bln</td><td>Live2×/mgg + aplikasi (maks12)</td></tr>
+        <tr><td><b>Intensif</b></td><td>${fmtIDR(LEM_HARGA.Intensif)}/bln</td><td>Grup≤3,4×/mgg + aplikasi</td></tr>
+        <tr><td><b>Tryout Event</b></td><td>${fmtIDR(LEM_HARGA.Tryout)}/peserta</td><td>Simulasi + analisis topik lemah</td></tr>
+        <tr><td><b>Sekolah (Enterprise)</b></td><td>${fmtIDR(LEM_HARGA.Sekolah)}/tahun</td><td>Lisensi lab + tryout bersama</td></tr>
+      </tbody></table>
+    </div>
+    <div class="card">
+      <h3>🎯 Distribusi Paket Siswa</h3>
+      <div class="sub">Sebaran paket langganan aktif & trial</div>
+      ${dist.map(([p, n]) => `<div class="bar-row"><span class="bl">${p}</span><span class="bt"><span class="bf" style="width:${Math.max(4, (n / distMax) * 100)}%"></span></span><span class="bv">${n}</span></div>`).join("")}
+      <div class="hint">Proyeksi kit: <b>BEP operasional bulan4</b> (skenario moderat) · RAB fase awal <b>±Rp22 juta</b>. Angka terperinci di <b>02-RAB-dan-Proyeksi-Keuangan6-Bulan.xlsx</b>.</div>
+    </div>
+  </div>`;
+};
+
+/* ──2 · SISWA ── */
+function lemSiswaRows() {
+  const q = lemSiswaQ.toLowerCase();
+  const list = lemOf("siswa").filter(r => !q || ((r.data.nama || "") + " " + (r.data.sekolah || "") + " " + (r.data.paket || "")).toLowerCase().includes(q));
+  const tb = $("#lemSiswaTbody"); if (!tb) return;
+  tb.innerHTML = list.length ? list.map(r => { const d = r.data; return `<tr>
+      <td><b>${esc(d.nama || "-")}</b>${d.kunci ? `<div class="sub" style="font-size:11px">🎫 ${esc(d.kunci)}</div>` : ""}</td>
+      <td>${esc(d.sekolah || "—")}</td><td>${esc(d.jenjang || "—")}</td><td>${esc(d.jurusan || "—")}</td>
+      <td><b>${esc(d.paket || "—")}</b></td><td>${esc(d.mulai || "—")}</td><td>${esc(d.berakhir || "—")}</td>
+      <td>${lemPill(d.status)}</td>
+      <td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-lem-edit="${r.id}" title="Ubah">✏️</button>
+      <button class="btn-ghost btn-sm" data-lem-del="${r.id}" title="Hapus">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="9" class="empty">${lemSiswaQ ? "Tidak cocok dengan pencarian." : "Belum ada siswa — tekan ＋ Tambah Siswa."}</td></tr>`;
+}
+LEM_BODY.siswa = function () {
+  const opt = (arr, sel) => arr.map(v => `<option ${v === sel ? "selected" : ""}>${v}</option>`).join("");
+  return `
+  <div class="toolbar">
+    <button class="btn-primary" id="lemTambahSiswa">＋ Tambah Siswa</button>
+    <span class="sub" style="margin:0">Trial → Kelas → Intensif · data = dasar laporan ortu & kontrak</span>
+    <span class="spacer"></span>
+    <input class="search" id="lemSiswaQ" placeholder="Cari nama / sekolah…" value="${esc(lemSiswaQ)}" style="width:200px">
+  </div>
+  <form class="lem-form" id="lemSiswaForm" ${lemEdit.siswa ? "" : "hidden"}>
+    <div><label>Nama siswa *</label><input id="lemfNama" placeholder="cth: Alya Rahmadani" required></div>
+    <div><label>Sekolah</label><input id="lemfSekolah" placeholder="cth: SMA N1 Mojokerto"></div>
+    <div><label>Jenjang</label><select id="lemfJenjang">${opt(["X", "XI", "XII"])}</select></div>
+    <div><label>Jurusan</label><select id="lemfJurusan">${opt(["IPS", "IPA"])}</select></div>
+    <div><label>Paket</label><select id="lemfPaket">${opt(["Mandiri", "Kelas", "Intensif"])}</select></div>
+    <div><label>WA ortu/wali</label><input id="lemfWa" placeholder="62812…" inputmode="numeric"></div>
+    <div><label>Mulai</label><input id="lemfMulai" type="date" value="${dayStr()}"></div>
+    <div><label>Berakhir</label><input id="lemfBerakhir" type="date"></div>
+    <div><label>Status</label><select id="lemfStatus">${opt(["trial", "aktif", "nonaktif"])}</select></div>
+    <div><label>Kunci lisensi (opsional)</label><input id="lemfKunci" placeholder="EDLYN-…"></div>
+    <div class="lem-fbtns">
+      <button type="button" class="btn-primary" id="lemSiswaSave">💾 Simpan Siswa</button>
+      <button type="button" class="btn-ghost" id="lemSiswaBatal">Batal</button>
+    </div>
+  </form>
+  <div class="card">
+    <table class="tbl"><thead><tr><th>NAMA</th><th>SEKOLAH</th><th>KELAS</th><th>JURUSAN</th><th>PAKET</th><th>MULAI</th><th>S/D</th><th>STATUS</th><th></th></tr></thead>
+    <tbody id="lemSiswaTbody"></tbody></table>
+  </div>`;
+};
+LEM_WIRE.siswa = function () {
+  lemSiswaRows();
+  const form = $("#lemSiswaForm");
+  const isiEdit = () => {
+    const r = lemAll().find(x => x.id === lemEdit.siswa); if (!r) return;
+    const d = r.data;
+    $("#lemfNama").value = d.nama || ""; $("#lemfSekolah").value = d.sekolah || "";
+    $("#lemfJenjang").value = d.jenjang || "X"; $("#lemfJurusan").value = d.jurusan || "IPS";
+    $("#lemfPaket").value = d.paket || "Mandiri"; $("#lemfWa").value = d.wa || "";
+    $("#lemfMulai").value = d.mulai || ""; $("#lemfBerakhir").value = d.berakhir || "";
+    $("#lemfStatus").value = d.status || "trial"; $("#lemfKunci").value = d.kunci || "";
+  };
+  if (lemEdit.siswa) isiEdit();
+  $("#lemTambahSiswa").addEventListener("click", () => {
+    lemEdit.siswa = null; form.hidden = !form.hidden;
+    if (!form.hidden) { form.reset(); $("#lemfMulai").value = dayStr(); $("#lemfNama").focus(); }
+  });
+  $("#lemSiswaBatal").addEventListener("click", () => { lemEdit.siswa = null; form.hidden = true; form.reset(); });
+  $("#lemSiswaSave").addEventListener("click", () => {
+    const nama = $("#lemfNama").value.trim();
+    if (nama.length < 2) return toast("⚠ Nama minimal2 huruf");
+    const obj = {
+      nama, sekolah: $("#lemfSekolah").value.trim(), jenjang: $("#lemfJenjang").value, jurusan: $("#lemfJurusan").value,
+      paket: $("#lemfPaket").value, wa: $("#lemfWa").value.replace(/\D/g, ""), mulai: $("#lemfMulai").value,
+      berakhir: $("#lemfBerakhir").value, status: $("#lemfStatus").value, kunci: $("#lemfKunci").value.trim()
+    };
+    if (lemPut("siswa", obj, lemEdit.siswa)) {
+      lemEdit.siswa = null; toast(`Siswa "${nama}" tersimpan ✓`); RENDER.lembaga();
+    }
+  });
+  $("#lemSiswaQ").addEventListener("input", e => { lemSiswaQ = e.target.value; lemSiswaRows(); });
+  /* delegasi peristiwa — tombol di dalam tbody diganti saat pencarian/filter */
+  $("#lemSiswaTbody").addEventListener("click", e => {
+    const ed = e.target.closest("[data-lem-edit]");
+    if (ed) { lemEdit.siswa = ed.dataset.lemEdit; form.hidden = false; isiEdit(); $("#lemfNama").focus(); return; }
+    const dl = e.target.closest("[data-lem-del]");
+    if (dl) {
+      const r = lemAll().find(x => x.id === dl.dataset.lemDel);
+      if (confirm(`Hapus siswa "${r && r.data.nama}"?`)) { lemRemove("siswa", dl.dataset.lemDel); RENDER.lembaga(); toast("Siswa dihapus"); }
+    }
+  });
+};
+
+/* ──3 · PEMBAYARAN ── */
+function lemBayarRows() {
+  const list = lemOf("pembayaran").filter(b => lemBayarSeg === "Semua" || b.data.status === lemBayarSeg.toLowerCase());
+  const tb = $("#lemBayarTbody"); if (!tb) return;
+  const namaSis = id => { const r = lemAll().find(x => x.id === id); return r ? r.data.nama : (id ? "—" : "—"); };
+  tb.innerHTML = list.length ? list.map(b => { const d = b.data; return `<tr>
+      <td><b>${esc(namaSis(d.siswaId) || d.siswaNama || "—")}</b></td>
+      <td>${esc(d.periode || "—")}</td><td><b>${fmtIDR(d.jumlah)}</b></td>
+      <td>${esc(d.metode || "—")}</td><td>${esc(d.tanggal || "—")}</td>
+      <td>${lemPill(d.status)}</td>
+      <td>${esc(d.catatan || "")}</td>
+      <td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-lem-edit="${b.id}">✏️</button>
+      <button class="btn-ghost btn-sm" data-lem-del="${b.id}">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="8" class="empty">Belum ada tagihan di segmen ini.</td></tr>`;
+}
+LEM_BODY.pembayaran = function () {
+  const bulan = lemMonth();
+  const bayar = lemOf("pembayaran");
+  const lunasB = bayar.filter(b => b.data.status === "lunas" && String(b.data.tanggal || "").startsWith(bulan)).reduce((a, b) => a + (+b.data.jumlah || 0), 0);
+  const belumB = bayar.filter(b => b.data.status !== "lunas").reduce((a, b) => a + (+b.data.jumlah || 0), 0);
+  const siswaOpt = lemOf("siswa").map(s => `<option value="${s.id}">${esc(s.data.nama)} — ${esc(s.data.paket || "-")}</option>`).join("");
+  return `
+  <div class="lem-kpis">
+    ${lemKpi("lemKpiLunasB", "Lunas Bulan Ini", fmtIDR(lunasB), bulan)}
+    ${lemKpi("lemKpiBelum", "Belum Lunas", fmtIDR(belumB), `${bayar.filter(b => b.data.status !== "lunas").length} tagihan`)}
+    ${lemKpi("lemKpiJmlTagih", "Total Tagihan", fmtN(bayar.length), "semua periode")}
+  </div>
+  <div class="toolbar">
+    <button class="btn-primary" id="lemTambahBayar">＋ Catat Pembayaran</button>
+    <span class="sub" style="margin:0">Transfer / QRIS / Cash — kunci lisensi dikirim setelah LUNAS</span>
+    <span class="spacer"></span>
+    <div class="tabs">${["Semua", "Lunas", "Belum"].map(s => `<button class="tab ${lemBayarSeg === s ? "on" : ""}" data-lemseg="${s}">${s}</button>`).join("")}</div>
+  </div>
+  <form class="lem-form" id="lemBayarForm" ${lemEdit.bayar ? "" : "hidden"}>
+    <div><label>Siswa *</label><select id="lempSiswa">${siswaOpt || '<option value="">— belum ada siswa —</option>'}</select></div>
+    <div><label>Periode</label><input id="lempPeriode" placeholder="2026-12" value="${bulan}"></div>
+    <div><label>Jumlah (Rp) *</label><input id="lempJumlah" type="number" min="0" step="1000" placeholder="200000"></div>
+    <div><label>Metode</label><select id="lempMetode"><option>QRIS</option><option>Transfer</option><option>Cash</option></select></div>
+    <div><label>Tanggal</label><input id="lempTanggal" type="date" value="${dayStr()}"></div>
+    <div><label>Status</label><select id="lempStatus"><option value="lunas">lunas</option><option value="belum">belum</option></select></div>
+    <div><label>Catatan</label><input id="lempCatatan" placeholder="opsional"></div>
+    <div class="lem-fbtns">
+      <button type="button" class="btn-primary" id="lemBayarSave">💾 Simpan Pembayaran</button>
+      <button type="button" class="btn-ghost" id="lemBayarBatal">Batal</button>
+    </div>
+  </form>
+  <div class="card">
+    <table class="tbl"><thead><tr><th>SISWA</th><th>PERIODE</th><th>JUMLAH</th><th>METODE</th><th>TANGGAL</th><th>STATUS</th><th>CATATAN</th><th></th></tr></thead>
+    <tbody id="lemBayarTbody"></tbody></table>
+  </div>`;
+};
+LEM_WIRE.pembayaran = function () {
+  lemBayarRows();
+  const form = $("#lemBayarForm");
+  const isiEdit = () => {
+    const r = lemAll().find(x => x.id === lemEdit.bayar); if (!r) return;
+    const d = r.data;
+    if (d.siswaId && $(`#lempSiswa option[value="${d.siswaId}"]`)) $("#lempSiswa").value = d.siswaId;
+    $("#lempPeriode").value = d.periode || ""; $("#lempJumlah").value = d.jumlah || "";
+    $("#lempMetode").value = d.metode || "QRIS"; $("#lempTanggal").value = d.tanggal || "";
+    $("#lempStatus").value = d.status || "lunas"; $("#lempCatatan").value = d.catatan || "";
+  };
+  if (lemEdit.bayar) isiEdit();
+  $("#lemTambahBayar").addEventListener("click", () => {
+    lemEdit.bayar = null; form.hidden = !form.hidden;
+    if (!form.hidden) { form.reset(); $("#lempPeriode").value = lemMonth(); $("#lempTanggal").value = dayStr(); }
+  });
+  $("#lemBayarBatal").addEventListener("click", () => { lemEdit.bayar = null; form.hidden = true; form.reset(); });
+  $("#lemBayarSave").addEventListener("click", () => {
+    const jumlah = +$("#lempJumlah").value;
+    if (!jumlah || jumlah <= 0) return toast("⚠ Jumlah pembayaran wajib diisi");
+    const opt = $("#lempSiswa").selectedOptions[0];
+    const obj = {
+      siswaId: $("#lempSiswa").value, siswaNama: opt ? opt.text.split(" — ")[0] : "",
+      periode: $("#lempPeriode").value.trim(), jumlah, metode: $("#lempMetode").value,
+      tanggal: $("#lempTanggal").value, status: $("#lempStatus").value, catatan: $("#lempCatatan").value.trim()
+    };
+    if (lemPut("pembayaran", obj, lemEdit.bayar)) {
+      lemEdit.bayar = null; toast(`Pembayaran ${fmtIDR(jumlah)} tersimpan ✓`); RENDER.lembaga();
+      if (obj.status === "lunas") logAudit("💳", `Pembayaran lunas ${fmtIDR(jumlah)} — kunci siap dikirim ke ${obj.siswaNama}`);
+    }
+  });
+  $$("#content [data-lemseg]").forEach(b => b.addEventListener("click", () => { lemBayarSeg = b.dataset.lemseg; RENDER.lembaga(); }));
+  $("#lemBayarTbody").addEventListener("click", e => {
+    const ed = e.target.closest("[data-lem-edit]");
+    if (ed) { lemEdit.bayar = ed.dataset.lemEdit; form.hidden = false; isiEdit(); return; }
+    const dl = e.target.closest("[data-lem-del]");
+    if (dl && confirm("Hapus catatan pembayaran ini?")) { lemRemove("pembayaran", dl.dataset.lemDel); RENDER.lembaga(); toast("Catatan dihapus"); }
+  });
+};
+
+/* ──4 · TUTOR & SESI ── */
+function lemTutorRows() {
+  const tb = $("#lemTutorTbody"); if (!tb) return;
+  const tutors = lemOf("tutor");
+  const jmlSesi = nama => lemOf("sesi").filter(s => s.data.tutorNama === nama).length;
+  tb.innerHTML = tutors.length ? tutors.map(t => { const d = t.data; return `<tr>
+      <td><b>${esc(d.nama)}</b><div class="sub" style="font-size:11px">${esc(d.wa || "")}</div></td>
+      <td>${esc(d.bidang || "—")}</td><td>${fmtIDR(d.honor)}</td><td>${jmlSesi(d.nama)} sesi</td>
+      <td><button class="btn-ghost btn-sm" data-lemtdel="${t.id}">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="5" class="empty">Belum ada tutor — isi form di atas.</td></tr>`;
+}
+function lemSesiRows() {
+  const tb = $("#lemSesiTbody"); if (!tb) return;
+  const list = lemOf("sesi").slice().sort((a, b) => String(b.data.tanggal || "").localeCompare(String(a.data.tanggal || "")));
+  tb.innerHTML = list.length ? list.map(s => { const d = s.data; return `<tr>
+      <td>${esc(d.tanggal || "—")}</td><td><b>${esc(d.jenis || "—")}</b></td><td>${esc(d.tutorNama || "—")}</td>
+      <td>${esc(d.topik || "—")}</td><td>${esc(d.hadir || "—")}</td><td>${fmtIDR(d.honor)}</td>
+      <td><button class="btn-ghost btn-sm" data-lemsdel="${s.id}">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="7" class="empty">Belum ada sesi tercatat.</td></tr>`;
+}
+LEM_BODY.tutor = function () {
+  const bulan = lemMonth();
+  const sesiBulan = lemOf("sesi").filter(s => String(s.data.tanggal || "").startsWith(bulan));
+  const honorBulan = sesiBulan.reduce((a, s) => a + (+s.data.honor || 0), 0);
+  const tutorOpt = lemOf("tutor").map(t => `<option value="${esc(t.data.nama)}" data-honor="${+t.data.honor || 0}">${esc(t.data.nama)} — ${fmtIDR(t.data.honor)}/sesi</option>`).join("");
+  return `
+  <div class="lem-kpis">
+    ${lemKpi("lemKpiSesi2", "Sesi Bulan Ini", fmtN(sesiBulan.length), bulan)}
+    ${lemKpi("lemKpiHonor2", "Honor Bulan Ini", fmtIDR(honorBulan), "dibayar per tanggal5 &20")}
+    ${lemKpi("lemKpiTutor", "Tutor Aktif", fmtN(lemOf("tutor").length), "paruh waktu terverifikasi")}
+  </div>
+  <div class="lem-two">
+    <div class="card">
+      <h3>🧑‍🏫 Tutor</h3>
+      <div class="sub">Honor per sesi · playbook wajib dibaca sebelum mengajar</div>
+      <form class="lem-form" style="grid-template-columns:1fr 1fr">
+        <div><label>Nama tutor *</label><input id="lemtNama" placeholder="cth: Bima Sapi'ah"></div>
+        <div><label>WA</label><input id="lemtWa" placeholder="62812…" inputmode="numeric"></div>
+        <div><label>Honor/sesi (Rp)</label><input id="lemtHonor" type="number" min="0" step="5000" value="100000"></div>
+        <div><label>Bidang</label><input id="lemtBidang" placeholder="cth: IPS · Ekonomi"></div>
+        <div class="lem-fbtns"><button type="button" class="btn-primary" id="lemtSave">＋ Tambah Tutor</button></div>
+      </form>
+      <table class="tbl"><thead><tr><th>NAMA</th><th>BIDANG</th><th>HONOR/SESI</th><th>SESI</th><th></th></tr></thead>
+      <tbody id="lemTutorTbody"></tbody></table>
+    </div>
+    <div class="card">
+      <h3>🗓️ Sesi Mengajar</h3>
+      <div class="sub">Kehadiran & topik — honor otomatis mengikuti tutor</div>
+      <form class="lem-form" style="grid-template-columns:1fr 1fr">
+        <div><label>Tanggal</label><input id="lemsTanggal" type="date" value="${dayStr()}"></div>
+        <div><label>Jenis</label><select id="lemsJenis"><option>Kelas</option><option>Intensif</option><option>Privat</option><option>Tryout</option></select></div>
+        <div><label>Tutor</label><select id="lemsTutor">${tutorOpt || '<option value="">— belum ada tutor —</option>'}</select></div>
+        <div><label>Honor sesi (Rp)</label><input id="lemsHonor" type="number" min="0" step="5000" value="100000"></div>
+        <div><label>Topik</label><input id="lemsTopik" placeholder="cth: Penalaran Matematika"></div>
+        <div><label>Hadir</label><input id="lemsHadir" placeholder="cth:8/10"></div>
+        <div class="lem-fbtns"><button type="button" class="btn-primary" id="lemsSave">＋ Catat Sesi</button></div>
+      </form>
+      <table class="tbl"><thead><tr><th>TGL</th><th>JENIS</th><th>TUTOR</th><th>TOPIK</th><th>HADIR</th><th>HONOR</th><th></th></tr></thead>
+      <tbody id="lemSesiTbody"></tbody></table>
+    </div>
+  </div>`;
+};
+LEM_WIRE.tutor = function () {
+  lemTutorRows(); lemSesiRows();
+  $("#lemsTutor").addEventListener("change", e => {
+    const o = e.target.selectedOptions[0];
+    if (o && o.dataset.honor) $("#lemsHonor").value = o.dataset.honor;
+  });
+  $("#lemtSave").addEventListener("click", () => {
+    const nama = $("#lemtNama").value.trim();
+    if (nama.length < 2) return toast("⚠ Nama tutor minimal2 huruf");
+    const obj = { nama, wa: $("#lemtWa").value.replace(/\D/g, ""), honor: +$("#lemtHonor").value || 0, bidang: $("#lemtBidang").value.trim() };
+    if (lemPut("tutor", obj)) { toast(`Tutor "${nama}" ditambahkan ✓`); RENDER.lembaga(); }
+  });
+  $("#lemsSave").addEventListener("click", () => {
+    const tutorNama = $("#lemsTutor").value;
+    if (!tutorNama) return toast("⚠ Pilih tutor dulu");
+    const obj = {
+      tanggal: $("#lemsTanggal").value, jenis: $("#lemsJenis").value, tutorNama,
+      honor: +$("#lemsHonor").value || 0, topik: $("#lemsTopik").value.trim(), hadir: $("#lemsHadir").value.trim()
+    };
+    if (!obj.tanggal) return toast("⚠ Tanggal sesi wajib diisi");
+    if (lemPut("sesi", obj)) { toast("Sesi tercatat ✓"); RENDER.lembaga(); }
+  });
+  $("#lemTutorTbody").addEventListener("click", e => {
+    const dl = e.target.closest("[data-lemtdel]");
+    if (dl && confirm("Hapus tutor ini?")) { lemRemove("tutor", dl.dataset.lemtdel); RENDER.lembaga(); toast("Tutor dihapus"); }
+  });
+  $("#lemSesiTbody").addEventListener("click", e => {
+    const dl = e.target.closest("[data-lemsdel]");
+    if (dl && confirm("Hapus catatan sesi ini?")) { lemRemove("sesi", dl.dataset.lemsdel); RENDER.lembaga(); toast("Sesi dihapus"); }
+  });
+};
+
+/* ──5 · SEKOLAH MITRA ── */
+function lemSekRows() {
+  const tb = $("#lemSekTbody"); if (!tb) return;
+  const list = lemOf("sekolah");
+  tb.innerHTML = list.length ? list.map(s => { const d = s.data; return `<tr>
+      <td><b>${esc(d.nama)}</b></td><td>${esc(d.pic || "—")}</td><td>${esc(d.wa || "—")}</td>
+      <td>${lemPill(d.status)}</td><td>${esc(d.mou || "—")}</td><td>${esc(d.catatan || "")}</td>
+      <td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-lemkedit="${s.id}">✏️</button>
+      <button class="btn-ghost btn-sm" data-lemkdel="${s.id}">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="7" class="empty">Belum ada sekolah — mulai dari1 SMA/MA favorit (pakai Template MoU kit).</td></tr>`;
+}
+LEM_BODY.sekolah = function () {
+  const list = lemOf("sekolah");
+  const jml = st => list.filter(s => s.data.status === st).length;
+  return `
+  <div class="lem-kpis">
+    ${lemKpi("lemKpiProspek", "Prospek", fmtN(jml("Prospek")), "belum MoU")}
+    ${lemKpi("lemKpiMou", "Bertanda MoU", fmtN(jml("MoU")), "kerja sama aktif disepakati")}
+    ${lemKpi("lemKpiSekAktif", "Aktif / Selesai", fmtN(jml("Aktif") + jml("Selesai")), "kegiatan terlaksana")}
+    ${lemKpi("lemKpiSekTotal", "Total Pipeline", fmtN(list.length), "seluruh sekolah")}
+  </div>
+  <div class="toolbar">
+    <button class="btn-primary" id="lemTambahSekolah">＋ Tambah Sekolah</button>
+    <span class="sub" style="margin:0">Pipeline → MoU → tryout bersama → jual paket ke ortu. Draft: <b>04-Template-MOU-Sekolah-Mitra</b></span>
+  </div>
+  <form class="lem-form" id="lemSekForm" ${lemEdit.sekolah ? "" : "hidden"}>
+    <div><label>Nama sekolah *</label><input id="lemkNama" placeholder="cth: SMA N2 Mojokerto"></div>
+    <div><label>PIC (nama)</label><input id="lemkPic" placeholder="cth: Bu Rina, Waka Kurikulum"></div>
+    <div><label>WA PIC</label><input id="lemkWa" placeholder="62812…" inputmode="numeric"></div>
+    <div><label>Status</label><select id="lemkStatus"><option>Prospek</option><option>MoU</option><option>Aktif</option><option>Selesai</option></select></div>
+    <div><label>Tanggal MoU</label><input id="lemkMoU" type="date"></div>
+    <div><label>Catatan</label><input id="lemkCatatan" placeholder="cth: tryout gabungan XII"></div>
+    <div class="lem-fbtns">
+      <button type="button" class="btn-primary" id="lemkSave">💾 Simpan Sekolah</button>
+      <button type="button" class="btn-ghost" id="lemkBatal">Batal</button>
+    </div>
+  </form>
+  <div class="card">
+    <table class="tbl"><thead><tr><th>SEKOLAH</th><th>PIC</th><th>WA</th><th>STATUS</th><th>MoU</th><th>CATATAN</th><th></th></tr></thead>
+    <tbody id="lemSekTbody"></tbody></table>
+  </div>`;
+};
+LEM_WIRE.sekolah = function () {
+  lemSekRows();
+  const form = $("#lemSekForm");
+  const isiEdit = () => {
+    const r = lemAll().find(x => x.id === lemEdit.sekolah); if (!r) return;
+    const d = r.data;
+    $("#lemkNama").value = d.nama || ""; $("#lemkPic").value = d.pic || ""; $("#lemkWa").value = d.wa || "";
+    $("#lemkStatus").value = d.status || "Prospek"; $("#lemkMoU").value = d.mou || ""; $("#lemkCatatan").value = d.catatan || "";
+  };
+  if (lemEdit.sekolah) isiEdit();
+  $("#lemTambahSekolah").addEventListener("click", () => {
+    lemEdit.sekolah = null; form.hidden = !form.hidden;
+    if (!form.hidden) { form.reset(); $("#lemkNama").focus(); }
+  });
+  $("#lemkSave").addEventListener("click", () => {
+    const nama = $("#lemkNama").value.trim();
+    if (nama.length < 3) return toast("⚠ Nama sekolah minimal3 huruf");
+    const obj = {
+      nama, pic: $("#lemkPic").value.trim(), wa: $("#lemkWa").value.replace(/\D/g, ""),
+      status: $("#lemkStatus").value, mou: $("#lemkMoU").value, catatan: $("#lemkCatatan").value.trim()
+    };
+    if (lemPut("sekolah", obj, lemEdit.sekolah)) { lemEdit.sekolah = null; toast(`Sekolah "${nama}" tersimpan ✓`); RENDER.lembaga(); }
+  });
+  $("#lemkBatal").addEventListener("click", () => { lemEdit.sekolah = null; form.hidden = true; form.reset(); });
+  $("#lemSekTbody").addEventListener("click", e => {
+    const ed = e.target.closest("[data-lemkedit]");
+    if (ed) { lemEdit.sekolah = ed.dataset.lemkedit; form.hidden = false; isiEdit(); $("#lemkNama").focus(); return; }
+    const dl = e.target.closest("[data-lemkdel]");
+    if (dl && confirm("Hapus sekolah ini dari pipeline?")) { lemRemove("sekolah", dl.dataset.lemkdel); RENDER.lembaga(); toast("Sekolah dihapus"); }
+  });
+};
+
+/* ──6 · TRYOUT EVENT ── */
+function lemTryRows() {
+  const tb = $("#lemTryTbody"); if (!tb) return;
+  const list = lemOf("tryout").slice().sort((a, b) => String(b.data.tanggal || "").localeCompare(String(a.data.tanggal || "")));
+  tb.innerHTML = list.length ? list.map(t => { const d = t.data; const pend = (+d.peserta || 0) * (+d.harga || 0); return `<tr>
+      <td><b>${esc(d.nama)}</b></td><td>${esc(d.tanggal || "—")}</td><td>${fmtN(d.peserta)}</td>
+      <td>${fmtIDR(d.harga)}</td><td><b>${fmtIDR(pend)}</b></td><td>${lemPill(d.status)}</td>
+      <td>${esc(d.catatan || "")}</td>
+      <td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-lemoedit="${t.id}">✏️</button>
+      <button class="btn-ghost btn-sm" data-lemodel="${t.id}">🗑️</button></td></tr>`; }).join("")
+    : `<tr><td colspan="8" class="empty">Belum ada event — jadwalkan tryout komunitas (template WA nomor6 di kit).</td></tr>`;
+}
+LEM_BODY.tryout = function () {
+  const list = lemOf("tryout");
+  const peserta = list.reduce((a, t) => a + (+t.data.peserta || 0), 0);
+  const pendapatan = list.reduce((a, t) => a + (+t.data.peserta || 0) * (+t.data.harga || 0), 0);
+  return `
+  <div class="lem-kpis">
+    ${lemKpi("lemKpiTryEvent", "Total Event", fmtN(list.length), "tryout komunitas & sekolah")}
+    ${lemKpi("lemKpiTryPeserta", "Total Peserta", fmtN(peserta), "peserta tercatat")}
+    ${lemKpi("lemKpiTryPend", "Pendapatan Tryout", fmtIDR(pendapatan), "peserta × harga")}
+    ${lemKpi("lemKpiTrySelesai", "Selesai", fmtN(list.filter(t => t.data.status === "Selesai").length), "event terlaksana")}
+  </div>
+  <div class="toolbar">
+    <button class="btn-primary" id="lemTambahTryout">＋ Buat Event Tryout</button>
+    <span class="sub" style="margin:0">Event komunitas / sekolah · pendapatan = peserta × harga</span>
+  </div>
+  <form class="lem-form" id="lemTryForm" ${lemEdit.tryout ? "" : "hidden"}>
+    <div><label>Nama event *</label><input id="lemoNama" placeholder="cth: Tryout SNBT Komunitas #1"></div>
+    <div><label>Tanggal</label><input id="lemoTanggal" type="date" value="${dayStr()}"></div>
+    <div><label>Jumlah peserta</label><input id="lemoPeserta" type="number" min="0" placeholder="0"></div>
+    <div><label>Harga/peserta (Rp)</label><input id="lemoHarga" type="number" min="0" step="1000" value="${LEM_HARGA.Tryout}"></div>
+    <div><label>Status</label><select id="lemoStatus"><option>Rencana</option><option>Berlangsung</option><option>Selesai</option></select></div>
+    <div><label>Catatan</label><input id="lemoCatatan" placeholder="opsional"></div>
+    <div class="lem-fbtns">
+      <button type="button" class="btn-primary" id="lemoSave">💾 Simpan Event</button>
+      <button type="button" class="btn-ghost" id="lemoBatal">Batal</button>
+    </div>
+  </form>
+  <div class="card">
+    <table class="tbl"><thead><tr><th>EVENT</th><th>TANGGAL</th><th>PESERTA</th><th>HARGA</th><th>PENDAPATAN</th><th>STATUS</th><th>CATATAN</th><th></th></tr></thead>
+    <tbody id="lemTryTbody"></tbody></table>
+  </div>`;
+};
+LEM_WIRE.tryout = function () {
+  lemTryRows();
+  const form = $("#lemTryForm");
+  $("#lemTambahTryout").addEventListener("click", () => {
+    lemEdit.tryout = null; form.hidden = !form.hidden;
+    if (!form.hidden) { form.reset(); $("#lemoHarga").value = LEM_HARGA.Tryout; $("#lemoTanggal").value = dayStr(); $("#lemoNama").focus(); }
+  });
+  const isiEdit = () => {
+    const r = lemAll().find(x => x.id === lemEdit.tryout); if (!r) return;
+    const d = r.data;
+    $("#lemoNama").value = d.nama || ""; $("#lemoTanggal").value = d.tanggal || ""; $("#lemoPeserta").value = d.peserta || "";
+    $("#lemoHarga").value = d.harga != null ? d.harga : LEM_HARGA.Tryout; $("#lemoStatus").value = d.status || "Rencana";
+    $("#lemoCatatan").value = d.catatan || "";
+  };
+  if (lemEdit.tryout) isiEdit();
+  $("#lemoSave").addEventListener("click", () => {
+    const nama = $("#lemoNama").value.trim();
+    if (nama.length < 3) return toast("⚠ Nama event minimal3 huruf");
+    const obj = {
+      nama, tanggal: $("#lemoTanggal").value, peserta: +$("#lemoPeserta").value || 0,
+      harga: +$("#lemoHarga").value || 0, status: $("#lemoStatus").value, catatan: $("#lemoCatatan").value.trim()
+    };
+    if (lemPut("tryout", obj, lemEdit.tryout)) { lemEdit.tryout = null; toast(`Event "${nama}" tersimpan ✓`); RENDER.lembaga(); }
+  });
+  $("#lemoBatal").addEventListener("click", () => { lemEdit.tryout = null; form.hidden = true; form.reset(); });
+  $("#lemTryTbody").addEventListener("click", e => {
+    const ed = e.target.closest("[data-lemoedit]");
+    if (ed) { lemEdit.tryout = ed.dataset.lemoedit; form.hidden = false; isiEdit(); $("#lemoNama").focus(); return; }
+    const dl = e.target.closest("[data-lemodel]");
+    if (dl && confirm("Hapus event tryout ini?")) { lemRemove("tryout", dl.dataset.lemodel); RENDER.lembaga(); toast("Event dihapus"); }
   });
 };
 

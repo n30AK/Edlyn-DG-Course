@@ -12,6 +12,13 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 - **APK v1.7.1**: berkas admin (`admin.html` · `admin.css` · `admin.js`) **dibuang dari aset APK** — aplikasi siswa murni.
 - **Uji**: GATE penuh hijau — license **36/36** · admin **75/75** · auth **10/10** · **aktivasi E2E nyata** (RPC terbit → aktivasi UI → seat tercatat → bersih) · site21 · ui46 · music23 · voice · companion27 · parent17 · cms2 · regen · track · audit0 temuan.
 
+### Hotfix alur jualan (hari yang sama)
+- **Kartu tier kini menerbitkan kunci TERJUAL**: Basic1 tahun · **Pro30 hari** · **Enterprise1 tahun — status AKTIF** (bukan trial); trial14 tetap di Generator Uji Coba terpisah. Permintaan WA Enterprise juga langsung aktif.
+- **Tombol "✓ Aktifkan" untuk baris TRIAL** — ubah trial → aktif setelah pembayaran (dulu tidak ada jalan).
+- **Pesan gagal sinkron jelas**: bila server menolak tulis (admin versi lama / cache) muncul arahan "muat ulang (Ctrl+F5) / perbarui paket v1.7.1" — bukan toast "Offline" yang menyesatkan.
+- **Anti-cache**: `admin.html` & `index.html` memakai penanda versi (`?v=1.7.1` / `?v=8`) agar browser tak menjalankan `admin.js`/`lickey.js` lama.
+- **Bukti**: injeksi E2E **16/16** (generate → DB → aktivasi siswa → cabut/aktif →5 serangan ditolak) + admin75 + site21 lulus.
+
 ## [1.7.0] - 2026-12-21
 
 ### Alur lisensi dipermudah

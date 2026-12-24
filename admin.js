@@ -2311,9 +2311,10 @@ function licTmpl() {
 }
 /* ── Otoritas lisensi di Supabase (server) — kunci + perangkat ── */
 async function sbUpsertLic(rows) {
-  /* tulis lisensi hanya lewat RPC ber-rahasia (anon tak punya hak INSERT) */
+  /* tulis lisensi hanya lewat RPC ber-rahasia (anon tak punya hak INSERT)
+     hasil: "ok" | "ditolak" (server menolak — admin lama/rahasia salah) | "offline" */
   try {
-    let ok = true;
+    let ok = true, rejected = false;
     for (const r of rows) {
       const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
       const res = await fetch(SB_URL + "/rest/v1/rpc/lic_admin", {
@@ -2325,16 +2326,20 @@ async function sbUpsertLic(rows) {
         })
       });
       clearTimeout(to);
-      if (!res.ok) ok = false;
+      if (!res.ok) { ok = false; if (res.status >= 400 && res.status < 500) rejected = true; }
     }
-    return ok;
-  } catch (e) { return false; }
+    return ok ? "ok" : (rejected ? "ditolak" : "offline");
+  } catch (e) { return "offline"; }
 }
+const SYNC_REJEK = "⚠ Sinkron server DITOLAK — muat ulang admin (Ctrl+F5) atau perbarui paket admin v1.7.1, lalu buka modul Lisensi (sinkron otomatis).";
 window.addEventListener("online", () => { try { sbSyncAllLic(); } catch (e) {} });   /* jaringan pulih → sinkron kunci */
 async function sbSyncAllLic() {          /* sinkron SEMUA kunci lokal → server (saat modul Lisensi dibuka) */
   try {
     const rows = getLic().map(l => ({ key: l.id, tier: l.tier, status: l.status, pemilik: l.pemilik || "-", terbit: l.terbit, berlaku: l.berlaku }));
-    if (rows.length) await sbUpsertLic(rows);
+    if (rows.length) {
+      const r = await sbUpsertLic(rows);
+      if (r === "ditolak") toast(SYNC_REJEK);
+    }
   } catch (e) {}
 }
 async function sbLoadDevices(key) {
@@ -2505,7 +2510,7 @@ RENDER.license = function () {
           <button class="btn-ghost btn-sm" data-licwa="${l.id}" title="Kirim via WhatsApp">💬</button>
           ${l.status === "kedaluwarsa" || l.status === "cabut"
           ? `<button class="btn-ghost btn-sm" data-licact="aktif" data-id="${l.id}">Aktifkan</button>`
-          : `<button class="btn-ghost btn-sm" data-licact="perpanjang" data-id="${l.id}">+30 hari</button> <button class="btn-danger" data-licact="cabut" data-id="${l.id}">Cabut</button>`}</td>
+          : `${l.status === "trial" ? `<button class="btn-ghost btn-sm" data-licact="aktif" data-id="${l.id}" title="Sudah bayar → jadikan aktif1 tahun">✓ Aktifkan</button>` : ""}<button class="btn-ghost btn-sm" data-licact="perpanjang" data-id="${l.id}">+30 hari</button> <button class="btn-danger" data-licact="cabut" data-id="${l.id}">Cabut</button>`}</td>
       </tr>`).join("") || `<tr><td colspan="7" class="empty">Tidak ada kunci pada filter ini.</td></tr>`}</tbody>
     </table>
   </div>
@@ -2557,7 +2562,8 @@ RENDER.license = function () {
       openLicModal(id);                          /* modal: salin / simpan / kirim WA (langsung, tanpa tunggu jaringan) */
       /* daftarkan ke server (latar) — WAJIB sebelum siswa mengaktifkan kunci ini */
       const okSb = await sbUpsertLic([{ key: id, tier: t, status, pemilik: "— belum ditetapkan —", terbit: today, berlaku: exp.toISOString().slice(0, 10) }]);
-      if (!okSb) toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
+      if (okSb === "ditolak") toast(SYNC_REJEK);
+      else if (okSb !== "ok") toast("⚠ Offline — kunci tersimpan lokal, sinkron server menyusul saat modul Lisensi dibuka.");
       try { await navigator.clipboard.writeText(id); toast("Kunci " + id + " disalin otomatis ✓"); } catch (e) {}
       return id;
     } catch (e) {
@@ -2566,9 +2572,10 @@ RENDER.license = function () {
   }
   $$("#content [data-gentier]").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.gentier;
+    /* kartu tier = penerbitan kunci TERJUAL → status aktif; trial14 tersedia di Generator terpisah */
     if (t === "basic") issueKey(t, 365, "aktif");
-    else if (t === "pro") issueKey(t, 14, "trial", "Trial Pro14 hari");   /* sesuai klaim "Uji coba Pro14 hari" */
-    else issueKey(t, 365, "trial");
+    else if (t === "pro") issueKey(t, 30, "aktif", "Pro bulanan ·30 hari");
+    else issueKey(t, 365, "aktif", "Enterprise tahunan");
   }));
   $$("#content [data-gentr]").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.gentr;   /* generator trial eksplisit:14 hari, status trial */
@@ -2587,7 +2594,8 @@ RENDER.license = function () {
     else if (b.dataset.licact === "aktif") { l.status = "aktif"; const d = new Date(); d.setFullYear(d.getFullYear() + 1); l.berlaku = d.toISOString().slice(0, 10); logAudit("✅", `Kunci ${l.id} diaktifkan`); toast("Diaktifkan ✓"); }
     else { const d = new Date(l.berlaku); d.setDate(d.getDate() + 30); l.berlaku = d.toISOString().slice(0, 10); if (l.status === "kedaluwarsa") l.status = "aktif"; logAudit("⏳", `Kunci ${l.id} diperpanjang ke ${l.berlaku}`); toast("Berlaku s/d " + l.berlaku); }
     LS.set(K.lic, lic2); updateLicChip(); RENDER.license();
-    sbUpsertLic([{ key: l.id, tier: l.tier, status: l.status, pemilik: l.pemilik || "-", terbit: l.terbit, berlaku: l.berlaku }]);   /* cabut/aktif langsung ke server */
+    sbUpsertLic([{ key: l.id, tier: l.tier, status: l.status, pemilik: l.pemilik || "-", terbit: l.terbit, berlaku: l.berlaku }])   /* cabut/aktif langsung ke server */
+      .then(r => { if (r === "ditolak") toast(SYNC_REJEK); });
   }));
   const labUpdate = () => {
     const users = +$("#labUsers").value, conv = +$("#labConv").value, er = +$("#labEnt").value;
@@ -2647,7 +2655,7 @@ RENDER.license = function () {
         const sel = $(`#content [data-reqtier="${rid}"]`);
         const tier = sel ? sel.value : "pro";
         const days = tier === "basic" ? 365 : tier === "pro" ? 14 : 365;
-        const st = tier === "basic" ? "aktif" : "trial";
+        const st = tier === "pro" ? "trial" : "aktif";   /* pro = tawaran trial14 sesuai label; basic/enterprise = terjual */
         const baru = await issueKey(tier, days, st, "Permintaan WA #" + rid);
         /* kunci mentah TIDAK disimpan di baris permintaan (anti-dump) — cukup penanda */
         await reqPatch(rid, { status: "diproses", kunci: baru ? baru.slice(0, 12) + "…" : null });
